@@ -81,7 +81,7 @@ public class TestTaskResource
 	@Before
 	public void setUp()
 	{
-		task = new Task(taskID, "admin stuff", null, false, Instant.now().minusSeconds(2), false, user);
+		task = new Task(taskID, "admin stuff", null, Instant.now().minusSeconds(2), false, user);
 		taskDAO.add(task);
 	}
 
@@ -173,7 +173,7 @@ public class TestTaskResource
 
 		UUID id = UUID.randomUUID();
 		String name = "Banarne";
-		Task expected = new Task(id, name, null, false, false, user);
+		Task expected = new Task(id, name, null, user);
 		Form form = new Form();
 		form.param("taskid", id.toString());
 		form.param("parent", "");
@@ -227,7 +227,7 @@ public class TestTaskResource
 
 		UUID id = UUID.randomUUID();
 		String name = "Banarne";
-		Task expected = new Task(id, name, task, false, false, user);
+		Task expected = new Task(id, name, task, user);
 		Form form = new Form();
 		form.param("taskid", id.toString());
 		form.param("parent", task.getID().toString());
@@ -256,7 +256,7 @@ public class TestTaskResource
 		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		String name = "Banarne";
-		Task expected = new Task(taskID, name, null, false, false, user);
+		Task expected = new Task(taskID, name, null, user);
 		Form form = new Form();
 		form.param("taskid", taskID.toString());
 		form.param("parent", "");
@@ -285,11 +285,11 @@ public class TestTaskResource
 		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		UUID parentID = UUID.randomUUID();
-		Task parent = new Task(parentID, "Parent", null, false, Instant.now().minusSeconds(3), false, user);
+		Task parent = new Task(parentID, "Parent", null, Instant.now().minusSeconds(3), false, user);
 		taskDAO.add(parent);
 		UUID id = taskID;
 		String name = "Banarne";
-		Task expected = new Task(id, name, parent, false, false, user);
+		Task expected = new Task(id, name, parent, user);
 		Form form = new Form();
 		form.param("taskid", id.toString());
 		form.param("parent", parent.getID().toString());
@@ -344,7 +344,7 @@ public class TestTaskResource
 
 		String id = UUID.randomUUID().toString();
 		String name = "Banarne";
-		Task task = new Task(UUID.fromString(id), name, null, false, false, user);
+		Task task = new Task(UUID.fromString(id), name, null, user);
 		Form form = new Form();
 		form.param("taskid", id.toString());
 		form.param("parent", "");
@@ -367,7 +367,7 @@ public class TestTaskResource
 	public final void testDelete()
 	{
 		UUID id = UUID.randomUUID();
-		Task task2delete = new Task(id, "name", null, false, false, user);
+		Task task2delete = new Task(id, "name", null, user);
 		taskDAO.add(task2delete);
 		Client client = resources.client();
 		WebTarget resource = resources.getJerseyTest().target("/task/delete/" + id.toString()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
@@ -388,7 +388,7 @@ public class TestTaskResource
 	public final void testDelete_auth()
 	{
 		UUID id = UUID.randomUUID();
-		Task task2delete = new Task(id, "name", null, false, false, user);
+		Task task2delete = new Task(id, "name", null, user);
 		taskDAO.add(task2delete);
 		Client client = resources.client();
 		WebTarget resource = resources.getJerseyTest().target("/task/delete/" + id.toString()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
@@ -410,7 +410,7 @@ public class TestTaskResource
 	public final void testDelete_otherUser()
 	{
 		UUID id = UUID.randomUUID();
-		Task task2delete = new Task(id, "name", null, false, false, user);
+		Task task2delete = new Task(id, "name", null, user);
 		taskDAO.add(task2delete);
 		Client client = resources.client();
 		WebTarget resource = resources.getJerseyTest().target("/task/delete/" + id.toString()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
