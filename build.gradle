@@ -4,12 +4,12 @@ apply plugin: 'eclipse'
 apply plugin: "jacoco"
 apply plugin: 'project-report'
 
-sourceCompatibility='1.8'
-targetCompatibility='1.8'
-version='1.1'
+sourceCompatibility = '1.8'
+targetCompatibility = '1.8'
+version = '1.2'
 project.ext
 {
-	dropwizardVersion='0.7.+'
+	dropwizardVersion = '0.7.+'
 	h2Version = '1.4+'
 	postgresversion = '9.4+'
 	mariadbversion = '1.1.8'
@@ -28,39 +28,39 @@ sourceSets.main.output.resourcesDir = sourceSets.main.output.classesDir
 sourceSets.test.output.resourcesDir = sourceSets.test.output.classesDir
 
 jacoco {
-    toolVersion = "0.7.1.201405082137"
-    reportsDir = file("$buildDir/customJacocoReportDir")
+	toolVersion = "0.7.1.201405082137"
+	reportsDir = file("$buildDir/customJacocoReportDir")
 }
 
 jacocoTestReport {
-    reports {
-        xml.enabled false
-        csv.enabled false
-        html.destination "${buildDir}/jacocoHtml"
-    }
+	reports {
+		xml.enabled false
+		csv.enabled false
+		html.destination "${buildDir}/jacocoHtml"
+	}
 }
 
 
 test
 {
-        testLogging
-        {
-                // Show that tests are run in the command-line output
-                events 'started', 'passed'
-                exceptionFormat = 'full'
-        }
+	testLogging
+	{
+		// Show that tests are run in the command-line output
+		events 'started', 'passed'
+		exceptionFormat = 'full'
+	}
 //      reportsDir = file("$buildDir/junit")
 }
 
 buildscript {
-  repositories {
-    maven {
-      url "https://plugins.gradle.org/m2/"
-    }
-  }
-  dependencies {
-  	classpath "com.github.jengelman.gradle.plugins:shadow:4.0.4"
-  }
+	repositories {
+		maven {
+			url "https://plugins.gradle.org/m2/"
+		}
+	}
+	dependencies {
+		classpath "com.github.jengelman.gradle.plugins:shadow:4.0.4"
+	}
 }
 
 
@@ -85,20 +85,20 @@ dependencies
 apply plugin: "com.github.johnrengelman.shadow"
 
 shadowJar {
-    mergeServiceFiles()
-    mainClassName = mainClassName
-    baseName = 'TimeIT-Server'
-    classifier = 'beta'
-    version =  version
+	mergeServiceFiles()
+	mainClassName = mainClassName
+	baseName = 'TimeIT-Server'
+	classifier = 'beta'
+	version = version
 }
 
-task wrapper(type: Wrapper){
-    gradleVersion = '4.0'
+wrapper(type: Wrapper) {
+	gradleVersion = '9.9.3'
 }
 
 run
 {
-	args 'server','./src/main/config/template-config.yml'
+	args 'server', './src/main/config/template-config.yml'
 }
 
 
