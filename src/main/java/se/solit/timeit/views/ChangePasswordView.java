@@ -4,13 +4,13 @@ import javax.servlet.http.HttpSession;
 
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class ChangePasswordView extends BaseView
 {
 	private final String	temporaryKey;
 
-	public ChangePasswordView(User user, String temporaryKey, HttpContext context,
+	public ChangePasswordView(User user, String temporaryKey, UriInfo context,
 			HttpSession session)
 	{
 		super("passwordChange.ftl", user, context, session);

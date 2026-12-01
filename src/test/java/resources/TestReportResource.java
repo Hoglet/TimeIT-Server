@@ -1,6 +1,5 @@
 package resources;
 
-import io.dropwizard.auth.basic.BasicAuthProvider;
 import io.dropwizard.testing.junit.ResourceTestRule;
 import io.dropwizard.views.ViewMessageBodyWriter;
 
@@ -27,16 +26,15 @@ import se.solit.timeit.entities.User;
 import se.solit.timeit.resources.ReportResource;
 
 import com.codahale.metrics.MetricRegistry;
-import com.sun.jersey.api.client.Client;
-import com.sun.jersey.api.client.WebResource;
-import com.sun.jersey.api.client.filter.HTTPBasicAuthFilter;
+import javax.ws.rs.client.Client;
+import javax.ws.rs.client.WebTarget;
+import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
 public class TestReportResource
 {
 	private static EntityManagerFactory      emf              = Persistence.createEntityManagerFactory("test");
 
-	private static BasicAuthProvider<User>   myAuthenticator  = new BasicAuthProvider<User>(new MyAuthenticator(emf),
-																	"Authenticator");
+	private static org.glassfish.hk2.utilities.Binder myAuthenticator = new TestAuthInjectableProvider.Binder(new MyAuthenticator(emf));
 
 	private static User                      user;
 	private static String                    taskID;
@@ -49,16 +47,14 @@ public class TestReportResource
 	public static final ResourceTestRule     resources  = ResourceTestRule.builder()
 	                                                                      .addResource(new ReportResource(emf))
 	                                                                      .addProvider(
-	                                                                                 new SessionInjectableProvider<HttpSession>(
-	                                                                                        HttpSession.class,
-	                                                                                        mockSession))
+	                                                                                 new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
 	                                                                      .addProvider(
 	                                                                                 new ViewMessageBodyWriter(
 	                                                                                 new MetricRegistry()))
 	                                                                      .addProvider(
 	                                                                                 new ContextInjectableProvider<HttpHeaders>(
 	                                                                                            HttpHeaders.class, null))
-	                                                                      .addResource(myAuthenticator).build();
+	                                                                      .addProvider(myAuthenticator).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
 	@BeforeClass
 	public static void beforeClass()
@@ -85,9 +81,9 @@ public class TestReportResource
 	public void testDayReport()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014/12/1");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12/1").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<div id=\"DayReport\""));
 		Assert.assertTrue(actual.contains("<div id=\"month\">December</div>"));
 		Assert.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
@@ -97,16 +93,16 @@ public class TestReportResource
 	public void testGetDayReport_wrongUser()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014/12/1");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12/1").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -114,9 +110,9 @@ public class TestReportResource
 	public void testGetMonthReport()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014/12");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<div id=\"MonthReport\""));
 		Assert.assertTrue(actual.contains("<div id=\"month\">December</div>"));
 		Assert.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
@@ -126,9 +122,9 @@ public class TestReportResource
 	public void testGetYearReport()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<div id=\"YearReport\""));
 		Assert.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
 	}
@@ -137,16 +133,16 @@ public class TestReportResource
 	public void testGetYearReport_wrongUser()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -154,16 +150,16 @@ public class TestReportResource
 	public void testGetMonthReport_wrongPassword()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014/12");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "pissword"));
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "pissword"));
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -171,16 +167,16 @@ public class TestReportResource
 	public void testGetMonthReport_otherUser()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014/12");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -188,9 +184,9 @@ public class TestReportResource
 	public void testTaskDetailReport()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014/12/1/" + taskID);
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12/1/" + taskID).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<div id=\"DetailsReport\""));
 		Assert.assertTrue(actual.contains("<div id=\"month\">December</div>"));
 		Assert.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
@@ -201,16 +197,16 @@ public class TestReportResource
 	public void testTaskDetailReport_wrongUser()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/report/minion/2014/12/1/" + taskID);
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12/1/" + taskID).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 

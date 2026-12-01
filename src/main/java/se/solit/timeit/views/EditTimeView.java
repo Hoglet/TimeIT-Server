@@ -11,7 +11,7 @@ import javax.servlet.http.HttpSession;
 import se.solit.timeit.entities.Time;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class EditTimeView extends BaseView
 {
@@ -21,7 +21,7 @@ public class EditTimeView extends BaseView
 	private final DateTimeFormatter  timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
 	private final ZoneId             zone          = ZonedDateTime.now().getZone();
 	
-	public EditTimeView(EntityManagerFactory emf, Time time, User user, HttpContext context, HttpSession session)
+	public EditTimeView(EntityManagerFactory emf, Time time, User user, UriInfo context, HttpSession session)
 	{
 		super("editTime.ftl", user, context, session);
 		this.time = time;

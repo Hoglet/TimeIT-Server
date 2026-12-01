@@ -32,7 +32,7 @@ import se.solit.timeit.utilities.Email;
 import se.solit.timeit.views.ChangePasswordView;
 import se.solit.timeit.views.RecoverView;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 @Path("/recover")
 public class CredentialRecoveryResource extends BaseResource
@@ -53,7 +53,7 @@ public class CredentialRecoveryResource extends BaseResource
 	@GET
 	@Produces("text/html;charset=UTF-8")
 	@CacheControl(maxAge = 15, maxAgeUnit = TimeUnit.MINUTES)
-	public View recoverPage(@Context HttpContext context,
+	public View recoverPage(@Context UriInfo context,
 			@Session HttpSession session)
 	{
 		return new RecoverView(context, session);
@@ -61,7 +61,7 @@ public class CredentialRecoveryResource extends BaseResource
 
 	@POST
 	@Produces("text/html;charset=UTF-8")
-	public View requestCredentials(@Context HttpContext context,
+	public View requestCredentials(@Context UriInfo context,
 			@Session HttpSession session, @FormParam("address") String mailaddress) throws URISyntaxException
 	{
 
@@ -84,7 +84,7 @@ public class CredentialRecoveryResource extends BaseResource
 
 				StringBuilder sb = new StringBuilder();
 				sb.append("Goto link : ");
-				sb.append(context.getUriInfo().getBaseUri());
+				sb.append(context.getBaseUri());
 				sb.append("recover/" + loginKey.getId());
 				sb.append("\n");
 				String message = sb.toString();
@@ -105,7 +105,7 @@ public class CredentialRecoveryResource extends BaseResource
 	@GET
 	@Path("/{keyid}")
 	@Produces("text/html;charset=UTF-8")
-	public View changePassword(@Context HttpContext context,
+	public View changePassword(@Context UriInfo context,
 			@Session HttpSession session, @PathParam("keyid") String keyid) throws URISyntaxException
 	{
 		loginKeyDAO.removeOld(Duration.ofDays(DAY_LIMIT));

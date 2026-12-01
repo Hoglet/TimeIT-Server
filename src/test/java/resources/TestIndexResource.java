@@ -1,6 +1,5 @@
 package resources;
 
-import io.dropwizard.auth.basic.BasicAuthProvider;
 import io.dropwizard.testing.junit.ResourceTestRule;
 import io.dropwizard.views.ViewMessageBodyWriter;
 import io.dropwizard.views.freemarker.FreemarkerViewRenderer;
@@ -27,28 +26,26 @@ import se.solit.timeit.resources.IndexResource;
 
 import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.ImmutableList;
-import com.sun.jersey.api.client.Client;
-import com.sun.jersey.api.client.UniformInterfaceException;
-import com.sun.jersey.api.client.WebResource;
-import com.sun.jersey.api.client.filter.HTTPBasicAuthFilter;
+import javax.ws.rs.client.Client;
+import javax.ws.rs.WebApplicationException;
+import javax.ws.rs.client.WebTarget;
+import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
 public class TestIndexResource
 {
 	private static EntityManagerFactory     emf             = Persistence.createEntityManagerFactory("test");
-	private static BasicAuthProvider<User>  myAuthenticator = new BasicAuthProvider<User>(new MyAuthenticator(emf), "Authenticator");
+	private static org.glassfish.hk2.utilities.Binder myAuthenticator = new TestAuthInjectableProvider.Binder(new MyAuthenticator(emf));
 	private final static HttpSession        mockSession	= Mockito.mock(HttpSession.class);
 
 	@ClassRule
 	public static final ResourceTestRule  resources = ResourceTestRule.builder()
 	                                                                  .addResource(new IndexResource(emf))
-	                                                                  .addProvider(new SessionInjectableProvider<HttpSession>(
-	                                                                               HttpSession.class,
-	                                                                               mockSession))
+	                                                                  .addProvider(new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
 	                                                                  .addProvider(new ViewMessageBodyWriter(
 	                                                                               new MetricRegistry(), ImmutableList.of(new FreemarkerViewRenderer())))
 	                                                                  .addProvider(new ContextInjectableProvider<HttpHeaders>(
 	                                                                               HttpHeaders.class, null))
-	                                                                  .addResource(myAuthenticator).build();
+	                                                                  .addProvider(myAuthenticator).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
 	
 	
@@ -77,9 +74,9 @@ public class TestIndexResource
 	public final void testIndexPage()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("admin stuff"));
 	}
 
@@ -87,8 +84,8 @@ public class TestIndexResource
 	public final void testLandingPage()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/");
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<H1>TimeIT server</H1>"));
 	}
 
@@ -96,16 +93,16 @@ public class TestIndexResource
 	public final void testLoginPage()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/login");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/login").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(UniformInterfaceException.class, e.getClass());
+			Assert.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
 		}
 	}
 

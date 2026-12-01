@@ -1,0 +1,17 @@
+# Default ignored files
+/shelf/
+/workspace.xml
+/codeStyles/codeStyleConfig.xml
+/compiler.xml
+
+
+/config.yml
+/gradle.xml
+/jarRepositories.xml
+/jpa-buddy.xml
+/libraries-with-intellij-classes.xml
+/misc.xml
+/codeStyles/Project.xml
+/runConfigurations.xml
+/saveactions_settings.xml
+/vcs.xml

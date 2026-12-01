@@ -12,8 +12,7 @@ import org.mockito.Mockito;
 import se.solit.timeit.entities.User;
 import se.solit.timeit.views.BaseView;
 
-import com.sun.jersey.api.core.HttpContext;
-import com.sun.jersey.api.core.HttpRequestContext;
+import javax.ws.rs.core.UriInfo;
 
 public class TestBaseView
 {
@@ -38,16 +37,16 @@ public class TestBaseView
 	public final void testGetClassess()
 	{
 		User user = new User("minion", "Do Er", "password", "email", null);
-		HttpContext context = Mockito.mock(HttpContext.class);
-		HttpRequestContext mockRequest = Mockito.mock(HttpRequestContext.class);
-		Mockito.when(mockRequest.getPath()).thenReturn("report/");
-		Mockito.when(context.getRequest()).thenReturn(mockRequest);
+		UriInfo context = Mockito.mock(UriInfo.class);
+		
+		Mockito.when(context.getPath()).thenReturn("report/");
+		
 
 		HttpSession session = Mockito.mock(HttpSession.class);
 		BaseView view = new BaseView("index.ftl", user, context, session);
 		Assert.assertEquals("selected", view.getClasses("report"));
 
-		Mockito.when(mockRequest.getPath()).thenReturn("/");
+		Mockito.when(context.getPath()).thenReturn("/");
 		view = new BaseView("index.ftl", user, context, session);
 		Assert.assertEquals("", view.getClasses("report"));
 

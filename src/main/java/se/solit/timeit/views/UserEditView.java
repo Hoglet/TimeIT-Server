@@ -11,7 +11,7 @@ import se.solit.timeit.dao.UserDAO;
 import se.solit.timeit.entities.Role;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class UserEditView extends BaseView
 {
@@ -19,7 +19,7 @@ public class UserEditView extends BaseView
 	private final RoleDAO	roleDAO;
 	private final UserDAO	userDAO;
 
-	public UserEditView(String username, EntityManagerFactory emf, User user, HttpContext context, HttpSession session)
+	public UserEditView(String username, EntityManagerFactory emf, User user, UriInfo context, HttpSession session)
 	{
 		super("useredit.ftl", user, context, session);
 		userDAO = new UserDAO(emf);

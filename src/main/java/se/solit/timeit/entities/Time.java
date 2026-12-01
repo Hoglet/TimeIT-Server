@@ -16,12 +16,14 @@ import se.solit.timeit.serializers.DateAsTimestampSerializer;
 import se.solit.timeit.serializers.TaskSerializer;
 import se.solit.timeit.serializers.TimeDeserializer;
 
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 @Entity
 @Immutable
 @JsonDeserialize(using = TimeDeserializer.class)
+@JsonPropertyOrder({ "id", "deleted", "task", "start", "stop", "changed" })
 public class Time
 {
 	@Id

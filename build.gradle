@@ -8,7 +8,7 @@ targetCompatibility='1.8'
 version='1.0'
 project.ext
 {
-	dropwizardVersion = '0.7.+'
+	dropwizardVersion = '0.8.5'
 	h2Version         = '1.4+'
 	postgresversion   = '9.4+'
 	mariadbversion    = '1.1.8'
@@ -67,13 +67,16 @@ dependencies
 	implementation( "io.dropwizard:dropwizard-views-freemarker:$dropwizardVersion" )
 	implementation( "io.dropwizard:dropwizard-jackson:$dropwizardVersion" )
 	implementation( "io.dropwizard:dropwizard-testing:$dropwizardVersion" )
+	testImplementation( "org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-grizzly2:2.21" )
 	implementation( "javax.mail:mail:1.4.7" )
-	implementation( "com.sun.jersey:jersey-json:1.18.1" )
 	implementation( "com.h2database:h2:$h2Version" )
 	implementation( "org.postgresql:postgresql:$postgresversion" )
 	//compile group: 'org.mariadb.jdbc', name: 'mariadb-java-client', version: mariadbversion
 	//compile group: 'com.sun.jna', name: 'jna', version: jnaversion
 	implementation( "org.eclipse.persistence:eclipselink:2.5.1" )
+	implementation( "commons-lang:commons-lang:2.6" )
+	implementation( "javax.xml.bind:jaxb-api:2.2.12" )
+	implementation( "javax.inject:javax.inject:1" )
 }
 
 apply plugin: "com.github.johnrengelman.shadow"

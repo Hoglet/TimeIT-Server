@@ -25,7 +25,7 @@ import se.solit.timeit.entities.User;
 import se.solit.timeit.views.Action;
 import se.solit.timeit.views.TaskView;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 @Path("/task")
 public class TaskResource extends BaseResource
@@ -42,7 +42,7 @@ public class TaskResource extends BaseResource
 	@GET
 	@Produces("text/html;charset=UTF-8")
 	@Path("/add")
-	public View getAdd(@Auth User user, @Context HttpContext context, @Session HttpSession session)
+	public View getAdd(@Auth User user, @Context UriInfo context, @Session HttpSession session)
 	{
 		Task task = new Task(UUID.randomUUID(), "", null, false, false, user);
 		return new TaskView(emf, task, user, Action.ADD, context, session);
@@ -71,7 +71,7 @@ public class TaskResource extends BaseResource
 	@GET
 	@Produces("text/html;charset=UTF-8")
 	@Path("/edit/{taskid}")
-	public View edit(@Auth User user, @PathParam("taskid") String id, @Context HttpContext context,
+	public View edit(@Auth User user, @PathParam("taskid") String id, @Context UriInfo context,
 			@Session HttpSession session) throws URISyntaxException
 	{
 		TaskDAO taskdao = new TaskDAO(emf);

@@ -6,13 +6,13 @@ import javax.servlet.http.HttpSession;
 import se.solit.timeit.dao.UserDAO;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class DeleteUserView extends BaseView
 {
 	private final User	user2Delete;
 
-	public DeleteUserView(EntityManagerFactory emf, User authorizedUser, String username, HttpContext context,
+	public DeleteUserView(EntityManagerFactory emf, User authorizedUser, String username, UriInfo context,
 			HttpSession session)
 	{
 		super("userDelete.ftl", authorizedUser, context, session);

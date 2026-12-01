@@ -1,7 +1,6 @@
 package resources;
 
 import static org.junit.Assert.fail;
-import io.dropwizard.auth.basic.BasicAuthProvider;
 import io.dropwizard.testing.junit.ResourceTestRule;
 import io.dropwizard.views.ViewMessageBodyWriter;
 import io.dropwizard.views.freemarker.FreemarkerViewRenderer;
@@ -41,17 +40,17 @@ import se.solit.timeit.resources.UserResource;
 
 import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.ImmutableList;
-import com.sun.jersey.api.client.Client;
-import com.sun.jersey.api.client.WebResource;
-import com.sun.jersey.api.client.filter.HTTPBasicAuthFilter;
-import com.sun.jersey.api.representation.Form;
+import javax.ws.rs.client.Client;
+import javax.ws.rs.client.Entity;
+import javax.ws.rs.client.WebTarget;
+import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
+import javax.ws.rs.core.Form;
 
 public class TestUserResource
 {
 	private static EntityManagerFactory     emf             = Persistence.createEntityManagerFactory("test");
 
-	private static BasicAuthProvider<User>  myAuthenticator = new BasicAuthProvider<User>(new MyAuthenticator(emf),
-																	"Authenticator");
+	private static org.glassfish.hk2.utilities.Binder myAuthenticator = new TestAuthInjectableProvider.Binder(new MyAuthenticator(emf));
 
 	private static UserDAO                  userDAO;
 
@@ -63,16 +62,14 @@ public class TestUserResource
 	public static final ResourceTestRule  resources = ResourceTestRule.builder()
 	                                                                  .addResource(new UserResource(emf))
 	                                                                  .addProvider(
-	                                                                         new SessionInjectableProvider<HttpSession>(
-	                                                                                HttpSession.class,
-	                                                                                mockSession))
+	                                                                         new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
 	                                                                  .addProvider(
 	                                                                         new ViewMessageBodyWriter(
 	                                                                         new MetricRegistry(), ImmutableList.of(new FreemarkerViewRenderer())))
 	                                                                  .addProvider(
 	                                                                         new ContextInjectableProvider<HttpHeaders>(
 	                                                                              HttpHeaders.class, null))
-	                                                                  .addResource(myAuthenticator).build();
+	                                                                  .addProvider(myAuthenticator).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
 	private Instant      start   = Instant.ofEpochSecond(0);
 	private Instant      stop    = Instant.ofEpochSecond(100);
@@ -120,12 +117,12 @@ public class TestUserResource
 	public final void testAdmin()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		Mockito.when(mockSession.getAttribute("message")).thenReturn("apa");
 
-		String actual = resource.accept("text/html").get(String.class);
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("Bob B"));
 	}
 
@@ -133,16 +130,16 @@ public class TestUserResource
 	public final void testAdmin_failAccess()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			fail("Should be denied");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -150,10 +147,10 @@ public class TestUserResource
 	public final void testUserEditGet_Self()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/minion");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/minion").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 
-		String actual = resource.accept("text/html").get(String.class);
+		String actual = resource.request("text/html").get(String.class);
 
 		Assert.assertTrue(actual.contains("Bob C"));
 		Assert.assertTrue(actual.contains("action='/user/minion'"));
@@ -163,10 +160,10 @@ public class TestUserResource
 	public final void testUserEditGet_OtherUserWithRights()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/minion");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/minion").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
-		String actual = resource.accept("text/html").get(String.class);
+		String actual = resource.request("text/html").get(String.class);
 
 		Assert.assertTrue(actual.contains("Bob C"));
 		Assert.assertTrue(actual.contains("action='/user/minion'"));
@@ -176,17 +173,17 @@ public class TestUserResource
 	public final void testUserEditGet_otherUserWithoutRights()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/admin");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/admin").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have denied access");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -205,21 +202,21 @@ public class TestUserResource
 		roles2.add(new Role(Role.ADMIN));
 		User expected = new User(username, name, password, email, roles2);
 		Form form = new Form();
-		form.add("submitType", "save");
-		form.add("name", name);
-		form.add("password", password);
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("submitType", "save");
+		form.param("name", name);
+		form.param("password", password);
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
-		WebResource resource = client.resource("/user/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -241,21 +238,21 @@ public class TestUserResource
 		roles2.add(new Role(Role.ADMIN));
 		User expected = new User(username, name, password, email, roles2);
 		Form form = new Form();
-		form.add("submitType", "save");
-		form.add("name", name);
-		form.add("password", "");
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("submitType", "save");
+		form.param("name", name);
+		form.param("password", "");
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
-		WebResource resource = client.resource("/user/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -282,22 +279,22 @@ public class TestUserResource
 		User expected = new User(username, name, password, email, roles2);
 
 		Form form = new Form();
-		form.add("submitType", "save");
-		form.add("name", name);
-		form.add("password", password);
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("submitType", "save");
+		form.param("name", name);
+		form.param("password", password);
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
-		WebResource resource = client.resource("/user/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -320,22 +317,22 @@ public class TestUserResource
 		Collection<Role> roles2 = new ArrayList<Role>();
 		roles2.add(new Role(Role.ADMIN));
 		Form form = new Form();
-		form.add("submitType", "save");
-		form.add("name", name);
-		form.add("password", password);
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("submitType", "save");
+		form.param("name", name);
+		form.param("password", password);
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -356,22 +353,22 @@ public class TestUserResource
 		roles2.add(new Role(Role.ADMIN));
 		User expected = new User(username, name, password, email, roles2);
 		Form form = new Form();
-		form.add("submitType", "save");
-		form.add("name", name);
-		form.add("password", password);
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("submitType", "save");
+		form.param("name", name);
+		form.param("password", password);
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -382,8 +379,8 @@ public class TestUserResource
 	public final void testUserAdd()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/add");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		String username = "apa";
 		String name = "Banarne";
@@ -395,20 +392,20 @@ public class TestUserResource
 		roles2.add(new Role(Role.ADMIN));
 		User expected = new User(username, name, password, email, roles2);
 		Form form = new Form();
-		form.add("submitType", "save");
-		form.add("userName", username);
-		form.add("name", name);
-		form.add("password", password);
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("submitType", "save");
+		form.param("userName", username);
+		form.param("name", name);
+		form.param("password", password);
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -419,8 +416,8 @@ public class TestUserResource
 	public final void testUserAdd_withoutRights()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/add");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 
 		String username = "apa";
 		String name = "Banarne";
@@ -431,21 +428,21 @@ public class TestUserResource
 		Collection<Role> roles2 = new ArrayList<Role>();
 		roles2.add(new Role(Role.ADMIN));
 		Form form = new Form();
-		form.add("submitType", "save");
-		form.add("userName", username);
-		form.add("name", name);
-		form.add("password", password);
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("submitType", "save");
+		form.param("userName", username);
+		form.param("name", name);
+		form.param("password", password);
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 			Assert.fail("Should have thrown an Exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -469,19 +466,19 @@ public class TestUserResource
 		Form form = new Form();
 		List<String> users = new ArrayList<String>();
 		users.add(username);
-		form.add("submitType", "OK");
-		form.put("userSelector", users);
+		form.param("submitType", "OK");
+		form.asMap().put("userSelector", users);
 
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/delete/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/delete/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -507,19 +504,19 @@ public class TestUserResource
 		Form form = new Form();
 		List<String> users = new ArrayList<String>();
 		users.add(username);
-		form.add("submitType", "OK");
-		form.put("userSelector", users);
+		form.param("submitType", "OK");
+		form.asMap().put("userSelector", users);
 
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/delete/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/delete/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -535,21 +532,21 @@ public class TestUserResource
 		Collection<Role> roles2 = new ArrayList<Role>();
 		roles2.add(new Role(Role.ADMIN));
 		Form form = new Form();
-		form.add("name", name);
-		form.add("password", password);
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("name", name);
+		form.param("password", password);
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -566,22 +563,22 @@ public class TestUserResource
 		Collection<Role> roles2 = new ArrayList<Role>();
 		roles2.add(new Role(Role.ADMIN));
 		Form form = new Form();
-		form.add("submitType", "save");
-		form.add("name", name);
-		form.add("password", password);
-		form.add("email", email);
-		form.put("roles", roles);
+		form.param("submitType", "save");
+		form.param("name", name);
+		form.param("password", password);
+		form.param("email", email);
+		form.asMap().put("roles", roles);
 
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/" + username);
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "pword"));
+		WebTarget resource = resources.getJerseyTest().target("/user/" + username).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "pword"));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -589,9 +586,9 @@ public class TestUserResource
 	public final void testUserEditPage()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/minion");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/user/minion").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("class=\"tab selected\"><h2>Edit</h2>"));
 		Assert.assertTrue(actual.contains("<td>minion</td>"));
 	}
@@ -600,10 +597,10 @@ public class TestUserResource
 	public final void testUserAddPage()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/add");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
-		String actual = resource.accept("text/html").get(String.class);
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("class=\"tab selected\"><h2>Add user</h2>"));
 	}
 
@@ -611,17 +608,17 @@ public class TestUserResource
 	public final void testUserAddPage_withoutRights()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/add");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have thrown an exceptoion");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -629,10 +626,10 @@ public class TestUserResource
 	public final void testUserDeleteConfirm()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/delete/minion");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/delete/minion").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
-		String actual = resource.accept("text/html").get(String.class);
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("action='/user/delete/minion'"));
 	}
 
@@ -640,17 +637,17 @@ public class TestUserResource
 	public final void testUserDeleteConfirm_withoutRights()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/user/delete/minion");
-		resource.addFilter(new HTTPBasicAuthFilter("minion", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/user/delete/minion").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 

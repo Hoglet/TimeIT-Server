@@ -14,7 +14,7 @@ import se.solit.timeit.entities.Role;
 import se.solit.timeit.entities.User;
 
 import com.google.common.base.Charsets;
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class BaseView extends View
 {
@@ -27,20 +27,30 @@ public class BaseView extends View
 
 	private String						message;
 
-	public BaseView(String template, User user, HttpContext context, HttpSession session)
+	public BaseView(String template, User user, UriInfo context, HttpSession session)
 	{
 		super(template, Charsets.UTF_8);
 		this.user = user;
-		this.message = (String) session.getAttribute("message");
+		if (session != null)
+		{
+			this.message = (String) session.getAttribute("message");
+		}
+		else
+		{
+			this.message = null;
+		}
 		if (this.message == null)
 		{
 			this.message = "";
 		}
-		session.removeAttribute("message");
+		if (session != null)
+		{
+			session.removeAttribute("message");
+		}
 
 		if (context != null)
 		{
-			currentPath = context.getRequest().getPath();
+			currentPath = context.getPath();
 		}
 		list = new ArrayList<SimpleEntry<String, String>>();
 		if (user != null && user.hasRole(Role.ADMIN))

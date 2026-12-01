@@ -18,6 +18,7 @@ import se.solit.timeit.serializers.TaskSerializer;
 import se.solit.timeit.serializers.UserSerializer;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
@@ -25,6 +26,7 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 @XmlRootElement(name = "Task")
 @JsonDeserialize(using = TaskDeserializer.class)
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonPropertyOrder({ "id", "name", "completed", "deleted", "parent", "lastChange", "owner" })
 @Immutable
 public class Task
 {

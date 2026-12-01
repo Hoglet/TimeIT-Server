@@ -36,10 +36,11 @@ import se.solit.timeit.utilities.Email;
 
 import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.ImmutableList;
-import com.sun.jersey.api.client.Client;
-import com.sun.jersey.api.client.UniformInterfaceException;
-import com.sun.jersey.api.client.WebResource;
-import com.sun.jersey.api.representation.Form;
+import javax.ws.rs.client.Client;
+import javax.ws.rs.client.Entity;
+import javax.ws.rs.WebApplicationException;
+import javax.ws.rs.client.WebTarget;
+import javax.ws.rs.core.Form;
 
 public class TestCredentialRecoveryResource
 {
@@ -55,15 +56,18 @@ public class TestCredentialRecoveryResource
 																.addResource(
 																		new CredentialRecoveryResource(emf, mockMailer))
 																.addProvider(
-																		new SessionInjectableProvider<HttpSession>(
-																				HttpSession.class,
-																				mockSession))
+																		new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder()).addProvider(new org.glassfish.hk2.utilities.binding.AbstractBinder() {
+																		protected void configure() {
+																			javax.servlet.http.HttpServletRequest mockReq = org.mockito.Mockito.mock(javax.servlet.http.HttpServletRequest.class);
+																			org.mockito.Mockito.when(mockReq.getSession(org.mockito.Matchers.anyBoolean())).thenReturn(mockSession);
+																			org.mockito.Mockito.when(mockReq.getSession()).thenReturn(mockSession);
+																			bind(mockReq).to(javax.servlet.http.HttpServletRequest.class);
+																		}
+																	})
 																.addProvider(
 																		new ViewMessageBodyWriter(
 																				new MetricRegistry(), ImmutableList.of(new FreemarkerViewRenderer())))
-																.addProvider(
-																		new ContextInjectableProvider<HttpHeaders>(
-																				HttpHeaders.class, null)).build();
+																.setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
 	static String							mailaddress	= "mepa@mail.org";
 
@@ -114,8 +118,8 @@ public class TestCredentialRecoveryResource
 	public final void testRecover()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/recover/");
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/recover/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<H1>Recovering password</H1>"));
 		Assert.assertTrue(actual.contains("<form method=\"POST\" action='/recover'"));
 	}
@@ -124,17 +128,17 @@ public class TestCredentialRecoveryResource
 	public final void testRecoverPost() throws MessagingException
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/recover/");
+		WebTarget resource = resources.getJerseyTest().target("/recover/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 
 		try
 		{
 			Form form = new Form();
-			form.add("address", mailaddress);
-			resource.accept("text/html").post(String.class, form);
+			form.param("address", mailaddress);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Email capturedEmail = mockMailer.getEmail();
@@ -148,7 +152,7 @@ public class TestCredentialRecoveryResource
 	public final void testRecoverPost_fail1() throws MessagingException
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/recover/");
+		WebTarget resource = resources.getJerseyTest().target("/recover/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 
 		// Mock setAttribute
 		Mockito.doAnswer(new Answer<Void>() 
@@ -181,12 +185,12 @@ public class TestCredentialRecoveryResource
 		try
 		{
 			Form form = new Form();
-			form.add("address", "wrong@address.org");
-			resource.accept("text/html").post(String.class, form);
+			form.param("address", "wrong@address.org");
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 		Assert.assertEquals("No user connected to wrong@address.org", mockSession.getAttribute("message"));
 	}
@@ -197,8 +201,8 @@ public class TestCredentialRecoveryResource
 		Client client = resources.client();
 		LoginKey loginKey = new LoginKey(user);
 		loginKeyDAO.add(loginKey);
-		WebResource resource = client.resource("/recover/" + loginKey.getId());
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/recover/" + loginKey.getId()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<h2>New password</h2>"));
 		Assert.assertTrue(actual.contains("form method=\"POST\" action='/recover/" + loginKey.getId()));
 	}
@@ -208,15 +212,15 @@ public class TestCredentialRecoveryResource
 	{
 		Client client = resources.client();
 		LoginKey loginKey = new LoginKey(user);
-		WebResource resource = client.resource("/recover/" + loginKey.getId());
+		WebTarget resource = resources.getJerseyTest().target("/recover/" + loginKey.getId()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have thrown exception");
 		}
-		catch (UniformInterfaceException e)
+		catch (WebApplicationException e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -226,18 +230,18 @@ public class TestCredentialRecoveryResource
 		Client client = resources.client();
 		LoginKey loginKey = new LoginKey(user);
 		loginKeyDAO.add(loginKey);
-		WebResource resource = client.resource("/recover/" + loginKey.getId());
+		WebTarget resource = resources.getJerseyTest().target("/recover/" + loginKey.getId()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		String password = "banana";
 
 		try
 		{
 			Form form = new Form();
-			form.add("password", password);
-			resource.accept("text/html").post(String.class, form);
+			form.param("password", password);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 		User daUser = userDAO.getUser(user.getUsername());
 		Assert.assertEquals(Crypto.encrypt(password), daUser.getPassword());

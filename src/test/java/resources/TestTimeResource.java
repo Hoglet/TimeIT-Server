@@ -1,6 +1,5 @@
 package resources;
 
-import io.dropwizard.auth.basic.BasicAuthProvider;
 import io.dropwizard.testing.junit.ResourceTestRule;
 import io.dropwizard.views.ViewMessageBodyWriter;
 import io.dropwizard.views.freemarker.FreemarkerViewRenderer;
@@ -35,10 +34,11 @@ import se.solit.timeit.resources.TimeResource;
 
 import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.ImmutableList;
-import com.sun.jersey.api.client.Client;
-import com.sun.jersey.api.client.WebResource;
-import com.sun.jersey.api.client.filter.HTTPBasicAuthFilter;
-import com.sun.jersey.api.representation.Form;
+import javax.ws.rs.client.Client;
+import javax.ws.rs.client.Entity;
+import javax.ws.rs.client.WebTarget;
+import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
+import javax.ws.rs.core.Form;
 
 public class TestTimeResource
 {
@@ -57,15 +57,13 @@ public class TestTimeResource
 	private final  DateTimeFormatter     dateFormatter = DateTimeFormatter.ofPattern("yyy-MM-dd");
 	private final  DateTimeFormatter     timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
 
-	private static BasicAuthProvider<User>  myAuthenticator  = new BasicAuthProvider<User>(new MyAuthenticator(emf),  "Authenticator");
+	private static org.glassfish.hk2.utilities.Binder myAuthenticator = new TestAuthInjectableProvider.Binder(new MyAuthenticator(emf));
 
 	@ClassRule
 	public static final ResourceTestRule    resources  = ResourceTestRule.builder()
 	                                                                     .addResource(new TimeResource(emf))
 	                                                                     .addProvider(
-	                                                                           new SessionInjectableProvider<HttpSession>(
-	                                                                                 HttpSession.class,
-	                                                                                 mockSession)
+	                                                                           new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder()
 	                                                                                  )
 	                                                                     .addProvider(
 	                                                                           new ViewMessageBodyWriter(
@@ -73,7 +71,7 @@ public class TestTimeResource
 	                                                                     .addProvider(
 	                                                                           new ContextInjectableProvider<HttpHeaders>(
 	                                                                                 HttpHeaders.class, null))
-	                                                                     .addResource(myAuthenticator).build();
+	                                                                     .addProvider(myAuthenticator).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
 	@BeforeClass
 	public static void beforeClass() throws SQLException
@@ -102,9 +100,9 @@ public class TestTimeResource
 	public final void testEditTimePage()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/time/edit/" + timeID.toString());
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/time/edit/" + timeID.toString()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<h2>Edit time</h2>"));
 		Assert.assertTrue(actual.contains("<form method=\"POST\" action='/time/edit'"));
 	}
@@ -113,16 +111,16 @@ public class TestTimeResource
 	public final void testEditTimePageAuth()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/time/edit/" + timeID.toString());
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "pissword"));
+		WebTarget resource = resources.getJerseyTest().target("/time/edit/" + timeID.toString()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "pissword"));
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -130,8 +128,8 @@ public class TestTimeResource
 	public final void testEditTimePostPage() throws SQLException
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/time/edit");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/time/edit").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		Mockito.when(mockSession.getAttribute("returnPoint")).thenReturn("/");
 		ZonedDateTime start = now.atZone(zone).withSecond(0);
@@ -140,17 +138,17 @@ public class TestTimeResource
 		Time expected = new Time(timeID, start.toInstant(), stop.toInstant(), false, stop.toInstant(), task, comment);
 
 		Form form = new Form();
-		form.add("timeid", timeID.toString());		
-		form.add("date", start.format(dateFormatter));
-		form.add("start", start.format(timeFormatter));
-		form.add("stop", stop.format(timeFormatter));
+		form.param("timeid", timeID.toString());		
+		form.param("date", start.format(dateFormatter));
+		form.param("start", start.format(timeFormatter));
+		form.param("stop", stop.format(timeFormatter));
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Time actual = timeDAO.getByID(timeID);
@@ -164,26 +162,26 @@ public class TestTimeResource
 	public final void testEditTimePostPageAuth()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/time/edit");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "pissword"));
+		WebTarget resource = resources.getJerseyTest().target("/time/edit").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "pissword"));
 
 		ZonedDateTime start = now.atZone(zone);
 		ZonedDateTime stop = start.plusSeconds(60);
 
 		Form form = new Form();
-		form.add("timeid", timeID.toString());
-		form.add("date", start.format(dateFormatter));
-		form.add("start", start.format(timeFormatter));
-		form.add("stop", stop.format(timeFormatter));
+		form.param("timeid", timeID.toString());
+		form.param("date", start.format(dateFormatter));
+		form.param("start", start.format(timeFormatter));
+		form.param("stop", stop.format(timeFormatter));
 
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -191,9 +189,9 @@ public class TestTimeResource
 	public final void testAddPage()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/time/add");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
-		String actual = resource.accept("text/html").get(String.class);
+		WebTarget resource = resources.getJerseyTest().target("/time/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
+		String actual = resource.request("text/html").get(String.class);
 		Assert.assertTrue(actual.contains("<h2>Add time</h2>"));
 		Assert.assertTrue(actual.contains("<form method=\"POST\" action='/time/add'"));
 	}
@@ -202,16 +200,16 @@ public class TestTimeResource
 	public final void testAddPageAuth()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/time/add");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "pissword"));
+		WebTarget resource = resources.getJerseyTest().target("/time/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "pissword"));
 		try
 		{
-			resource.accept("text/html").get(String.class);
+			resource.request("text/html").get(String.class);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -219,8 +217,8 @@ public class TestTimeResource
 	public final void testAddPostPage() throws SQLException
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/time/add");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "password"));
+		WebTarget resource = resources.getJerseyTest().target("/time/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		UUID id = UUID.randomUUID();
 		ZonedDateTime start = now.atZone(zone).withSecond(0).withNano(0);
@@ -229,20 +227,20 @@ public class TestTimeResource
 		Time expected = new Time(id, start.toInstant(), stop.toInstant(), false, stop.toInstant(), task, comment);
 
 		Form form = new Form();
-		form.add("timeid", id);
-		form.add("date", start.format(dateFormatter));
+		form.param("timeid", id.toString());
+		form.param("date", start.format(dateFormatter));
 
-		form.add("start", start.format(timeFormatter));
-		form.add("stop", stop.format(timeFormatter));
-		form.add("taskid", task.getID());
+		form.param("start", start.format(timeFormatter));
+		form.param("stop", stop.format(timeFormatter));
+		form.param("taskid", task.getID().toString());
 
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 303", e.getMessage());
+			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Time actual = timeDAO.getByID(id);
@@ -256,23 +254,23 @@ public class TestTimeResource
 	public final void testAddPostPageAuth()
 	{
 		Client client = resources.client();
-		WebResource resource = client.resource("/time/add");
-		resource.addFilter(new HTTPBasicAuthFilter("admin", "pissword"));
+		WebTarget resource = resources.getJerseyTest().target("/time/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic("admin", "pissword"));
 
 		String name = "Banarne";
 		Form form = new Form();
-		form.add("timeid", timeID);
-		form.add("parent", null);
-		form.add("name", name);
+		form.param("timeid", timeID.toString());
+		form.param("parent", null);
+		form.param("name", name);
 
 		try
 		{
-			resource.accept("text/html").post(String.class, form);
+			resource.request("text/html").post(Entity.form(form), String.class);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 }

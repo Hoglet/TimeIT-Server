@@ -17,7 +17,7 @@ import se.solit.timeit.entities.User;
 import se.solit.timeit.views.IndexView;
 import se.solit.timeit.views.LandingView;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 @Path("/")
 public class IndexResource extends BaseResource
@@ -31,7 +31,7 @@ public class IndexResource extends BaseResource
 
 	@GET
 	@Produces("text/html;charset=UTF-8")
-	public View landingPage(@Auth(required = false) User user, @Context HttpContext context,
+	public View landingPage(@Auth(required = false) User user, @Context UriInfo context,
 			@Session HttpSession session)
 	{
 		if (user == null)

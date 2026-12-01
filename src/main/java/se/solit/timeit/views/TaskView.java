@@ -12,7 +12,7 @@ import se.solit.timeit.dao.TaskDescriptorList;
 import se.solit.timeit.entities.Task;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class TaskView extends BaseView
 {
@@ -21,7 +21,7 @@ public class TaskView extends BaseView
 	private final TaskDAO	taskdao;
 	private final Action	action;
 
-	public TaskView(EntityManagerFactory emf, Task task, User user, Action action, HttpContext context,
+	public TaskView(EntityManagerFactory emf, Task task, User user, Action action, UriInfo context,
 			HttpSession session)
 	{
 		super("task.ftl", user, context, session);

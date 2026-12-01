@@ -25,7 +25,10 @@ public class BaseResource
 	 */
 	protected void setMessage(HttpSession session, String message)
 	{
-		session.setAttribute("message", message);
+		if (session != null)
+		{
+			session.setAttribute("message", message);
+		}
 	}
 
 }

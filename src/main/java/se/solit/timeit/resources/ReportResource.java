@@ -26,7 +26,7 @@ import se.solit.timeit.views.MonthReportView;
 import se.solit.timeit.views.TaskDetailReportView;
 import se.solit.timeit.views.YearReportView;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 @Path("/report")
 public class ReportResource
@@ -45,7 +45,7 @@ public class ReportResource
 	@Path("/{username}/{year}")
 	@CacheControl(maxAge = 15, maxAgeUnit = TimeUnit.MINUTES)
 	public View getYearReport(@Auth User user, @PathParam("username") final String username,
-			@PathParam("year") final int year, @Context HttpContext context, @Session HttpSession session)
+			@PathParam("year") final int year, @Context UriInfo context, @Session HttpSession session)
 	{
 		ZoneId zone = ZonedDateTime.now().getZone();
 		YearReportView result = null;
@@ -68,7 +68,7 @@ public class ReportResource
 	@Path("/{username}/{year}/{month}")
 	@CacheControl(maxAge = 15, maxAgeUnit = TimeUnit.MINUTES)
 	public View getMonthReport(@Auth User user, @PathParam("username") final String username,
-			@PathParam("year") final int year, @PathParam("month") final int month, @Context HttpContext context,
+			@PathParam("year") final int year, @PathParam("month") final int month, @Context UriInfo context,
 			@Session HttpSession session)
 	{
 		ZoneId zone = ZonedDateTime.now().getZone();
@@ -92,7 +92,7 @@ public class ReportResource
 	@Path("/{username}/{year}/{month}/{day}")
 	public View getDayReport(@Auth User user, @PathParam("username") final String username,
 			@PathParam("year") final int year, @PathParam("month") final int month, @PathParam("day") final int day,
-			@Context HttpContext context, @Session HttpSession session)
+			@Context UriInfo context, @Session HttpSession session)
 	{
 		ZoneId zone = ZonedDateTime.now().getZone();
 		DayReportView result = null;
@@ -116,9 +116,12 @@ public class ReportResource
 	public View getTaskDetailReport(@Auth User user, @PathParam("username") final String username,
 			@PathParam("year") final int year, @PathParam("month") final int month, @PathParam("day") final int day,
 			@PathParam("task") final String taskid,
-			@Context HttpContext context, @Session HttpSession session)
+			@Context UriInfo context, @Session HttpSession session)
 	{
-		session.setAttribute("returnPoint", context.getRequest().getPath());
+		if (session != null)
+		{
+			session.setAttribute("returnPoint", context.getPath());
+		}
 		TaskDetailReportView result = null;
 		if (user.getUsername().equals(username))
 		{

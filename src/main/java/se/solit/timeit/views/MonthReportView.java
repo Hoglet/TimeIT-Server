@@ -15,7 +15,7 @@ import se.solit.timeit.dao.TimeDAO;
 import se.solit.timeit.dao.TimeDescriptorList;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class MonthReportView extends ReportView
 {
@@ -24,7 +24,7 @@ public class MonthReportView extends ReportView
 	private final ZonedDateTime endOfMonth;
 
 	public MonthReportView(EntityManagerFactory emf, ZonedDateTime pointInMonth, User user, User reportedUser,
-			HttpContext context, @Session HttpSession session)
+			UriInfo context, @Session HttpSession session)
 	{
 		super("monthReport.ftl", user, pointInMonth, reportedUser, context, session, emf);
 		timeDAO = new TimeDAO(emf);

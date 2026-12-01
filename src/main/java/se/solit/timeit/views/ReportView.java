@@ -15,7 +15,7 @@ import se.solit.timeit.dao.TimeDescriptorList;
 import se.solit.timeit.entities.Task;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class ReportView extends BaseView
 {
@@ -37,7 +37,7 @@ public class ReportView extends BaseView
 	protected String[]              itemClass;
 	protected final List<Task>      tasks                  = new ArrayList<Task>();
 
-	public ReportView(String template, User user, ZonedDateTime pointInTime, User reportedUser, HttpContext context,
+	public ReportView(String template, User user, ZonedDateTime pointInTime, User reportedUser, UriInfo context,
 			HttpSession session, EntityManagerFactory emf)
 	{
 		super(template, user, context, session);

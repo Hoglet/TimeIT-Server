@@ -34,7 +34,7 @@ import se.solit.timeit.entities.User;
 import se.solit.timeit.views.EditTimeView;
 import se.solit.timeit.views.TimeView;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 @Path("/time")
 public class TimeResource extends BaseResource
@@ -54,7 +54,7 @@ public class TimeResource extends BaseResource
 	@GET
 	@Produces("text/html;charset=UTF-8")
 	@Path("/add")
-	public View getAdd(@Auth User user, @Context HttpContext context, @Session HttpSession session)
+	public View getAdd(@Auth User user, @Context UriInfo context, @Session HttpSession session)
 	{
 		Instant now = Instant.now();
 		Time time = new Time(UUID.randomUUID(), now, now, false, now, null, "");
@@ -99,7 +99,7 @@ public class TimeResource extends BaseResource
 	@GET
 	@Produces("text/html;charset=UTF-8")
 	@Path("/edit/{timeid}")
-	public View getEdit(@Auth User user, @PathParam("timeid") String timeid, @Context HttpContext context,
+	public View getEdit(@Auth User user, @PathParam("timeid") String timeid, @Context UriInfo context,
 			@Session HttpSession session) throws URISyntaxException
 	{
 		Time time;
@@ -147,7 +147,11 @@ public class TimeResource extends BaseResource
 			LOGGER.error(errorMessage, e);
 
 		}
-		String returnPath = (String) session.getAttribute("returnPoint");
+		String returnPath = session != null ? (String) session.getAttribute("returnPoint") : null;
+		if (returnPath == null)
+		{
+			returnPath = "/";
+		}
 		throw redirect(returnPath);
 	}
 }

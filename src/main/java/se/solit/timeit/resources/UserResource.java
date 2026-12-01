@@ -23,8 +23,6 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.Response.Status;
 
-import org.mockito.Mockito;
-
 import se.solit.timeit.dao.RoleDAO;
 import se.solit.timeit.dao.UserDAO;
 import se.solit.timeit.entities.Role;
@@ -34,7 +32,7 @@ import se.solit.timeit.views.UserAddView;
 import se.solit.timeit.views.UserAdminView;
 import se.solit.timeit.views.UserEditView;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 @Path("/user")
 public class UserResource extends BaseResource
@@ -43,7 +41,6 @@ public class UserResource extends BaseResource
 	private static final String			ADMIN_PATH		= "/user/";
 	private final EntityManagerFactory	emf;
 	private final UserDAO				userManager;
-	private final HttpSession			session			= Mockito.mock(HttpSession.class);
 
 	public UserResource(EntityManagerFactory emf)
 	{
@@ -54,7 +51,7 @@ public class UserResource extends BaseResource
 	@GET
 	@Produces("text/html;charset=UTF-8")
 	@Path("/")
-	public Response admin(@Auth User user, @Context HttpContext context, @Session HttpSession session)
+	public Response admin(@Auth User user, @Context UriInfo context, @Session HttpSession session)
 	{
 		if (user.hasRole(Role.ADMIN))
 		{
@@ -70,7 +67,7 @@ public class UserResource extends BaseResource
 	@Produces("text/html;charset=UTF-8")
 	@Path("/{username}")
 	public Response userEdit(@Auth User authorizedUser, @PathParam("username") final String username,
-			@Context HttpContext context)
+			@Context UriInfo context, @Session HttpSession session)
 			throws URISyntaxException
 	{
 		Response response = Response.ok(ACCESS_DENIED).status(Status.UNAUTHORIZED).build();
@@ -107,7 +104,7 @@ public class UserResource extends BaseResource
 	@GET
 	@Produces("text/html;charset=UTF-8")
 	@Path("/add")
-	public Response userAdd(@Auth User authorizedUser, @Context HttpContext context, @Session HttpSession session)
+	public Response userAdd(@Auth User authorizedUser, @Context UriInfo context, @Session HttpSession session)
 			throws URISyntaxException
 	{
 		Response response = Response.ok(ACCESS_DENIED).status(Status.UNAUTHORIZED).build();
@@ -171,7 +168,7 @@ public class UserResource extends BaseResource
 	@Produces("text/html;charset=UTF-8")
 	@Path("/delete/{username}")
 	public Response deleteConfirm(@Auth User authorizedUser, @PathParam("username") final String username,
-			@Context HttpContext context, @Session HttpSession session)
+			@Context UriInfo context, @Session HttpSession session)
 	{
 		Response response = Response.ok(ACCESS_DENIED).status(Status.UNAUTHORIZED).build();
 		if (authorizedUser.hasRole(Role.ADMIN))
@@ -193,7 +190,10 @@ public class UserResource extends BaseResource
 			User user = userManager.getUser(username);
 			userManager.delete(user);
 			String message = "Deleted user " + username;
-			session.setAttribute("message", message);
+			if (session != null)
+			{
+				session.setAttribute("message", message);
+			}
 			throw redirect(ADMIN_PATH);
 		}
 		return response;

@@ -15,14 +15,14 @@ import se.solit.timeit.dao.TimeDescriptor;
 import se.solit.timeit.dao.TimeDescriptorList;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class IndexView extends BaseView
 {
 	private final TaskDAO	taskdao;
 	private final TimeDAO	timedao;
 
-	public IndexView(User user, EntityManagerFactory emf, HttpContext context, HttpSession session)
+	public IndexView(User user, EntityManagerFactory emf, UriInfo context, HttpSession session)
 	{
 		super("index.ftl", user, context, session);
 		taskdao = new TaskDAO(emf);

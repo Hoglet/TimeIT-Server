@@ -16,7 +16,7 @@ import se.solit.timeit.entities.Task;
 import se.solit.timeit.entities.Time;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class TaskDetailReportView extends ReportView
 {
@@ -26,7 +26,7 @@ public class TaskDetailReportView extends ReportView
 
 	public TaskDetailReportView(EntityManagerFactory emf, ZonedDateTime pointInTime, User user, User reportedUser,
 			String taskid,
-			HttpContext context, @Session HttpSession session)
+			UriInfo context, @Session HttpSession session)
 	{
 		super("taskDetailReport.ftl", user, pointInTime, reportedUser, context, session, emf);
 

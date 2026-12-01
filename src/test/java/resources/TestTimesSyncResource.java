@@ -1,6 +1,5 @@
 package resources;
 
-import io.dropwizard.auth.basic.BasicAuthProvider;
 import io.dropwizard.testing.junit.ResourceTestRule;
 
 import java.sql.SQLException;
@@ -33,9 +32,13 @@ import se.solit.timeit.entities.Time;
 import se.solit.timeit.entities.User;
 import se.solit.timeit.resources.TimesSyncResource;
 
-import com.sun.jersey.api.client.GenericType;
-import com.sun.jersey.api.client.WebResource;
-import com.sun.jersey.api.client.filter.HTTPBasicAuthFilter;
+import javax.ws.rs.WebApplicationException;
+import javax.ws.rs.client.Entity;
+import javax.ws.rs.client.WebTarget;
+import javax.ws.rs.core.GenericType;
+
+import org.glassfish.jersey.client.ClientProperties;
+import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
 public class TestTimesSyncResource
 {
@@ -52,8 +55,7 @@ public class TestTimesSyncResource
 															};
 	private static Time                     time;
 
-	private static BasicAuthProvider<User>  myAuthenticator = new BasicAuthProvider<User>(new MyAuthenticator(emf),
-																	"Authenticator");
+	private static org.glassfish.hk2.utilities.Binder myAuthenticator = new TestAuthInjectableProvider.Binder(new MyAuthenticator(emf));
 	private static Instant                  now;
 	private        Instant                  start   = Instant.ofEpochSecond(11);
 	private        Instant                  stop    = Instant.ofEpochSecond(101);
@@ -66,10 +68,10 @@ public class TestTimesSyncResource
 	                                                                    .addProvider(
 	                                                                            new ContextInjectableProvider<HttpHeaders>(
 	                                                                                    HttpHeaders.class, null))
-	                                                                    .addResource(myAuthenticator)
-	                                                                    .addResource(new TimesSyncResource(emf)).build();
+	                                                                    .addProvider(myAuthenticator)
+	                                                                    .addResource(new TimesSyncResource(emf)).addProperty(ClientProperties.FOLLOW_REDIRECTS, false).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
-	private WebResource                     resource;
+	private WebTarget                     resource;
 
 	@BeforeClass
 	public static void beforeClass()
@@ -115,10 +117,10 @@ public class TestTimesSyncResource
 	public void testTimesGet() throws SQLException
 	{
 		timedao.add(time);
-		resource = resources.client().resource("/sync/times/testman");
-		resource.accept("application/json");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
-		List<Time> resultingTimes = resource.get(returnType);
+		resource = resources.getJerseyTest().target("/sync/times/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
+		List<Time> resultingTimes = resource.request("application/json").get(returnType);
 		Assert.assertEquals(resultingTimes.size(), 1);
 		Time resultingTime = resultingTimes.get(0);
 		Assert.assertTrue(resultingTime.equals(time));
@@ -128,17 +130,17 @@ public class TestTimesSyncResource
 	public void testTimesGet_attackOtherUser() throws SQLException
 	{
 		timedao.add(time);
-		resource = resources.client().resource("/sync/times/otherman");
-		resource.accept("application/json");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		resource = resources.getJerseyTest().target("/sync/times/otherman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		try
 		{
-			resource.get(returnType);
+			resource.request("application/json").get(returnType);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -149,10 +151,10 @@ public class TestTimesSyncResource
 
 		Time newTime = new Time(timeID, start, stop, false, now, task, comment);
 		timesToSend.add(newTime);
-		resource = resources.client().resource("/sync/times/testman");
-		resource.accept("application/json");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
-		List<Time> resultingTimes = resource.type("application/json").put(returnType, timesToSend);
+		resource = resources.getJerseyTest().target("/sync/times/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
+		List<Time> resultingTimes = resource.request("application/json").put(Entity.json(timesToSend), returnType);
 		Assert.assertEquals("Number of times returned", 1, resultingTimes.size());
 		Time resultingTime = resultingTimes.get(0);
 		Assert.assertTrue(resultingTime.equals(newTime));
@@ -166,16 +168,16 @@ public class TestTimesSyncResource
 
 		Time newTime = new Time(timeID, start, stop, false, changed, task, comment);
 		timesToSend.add(newTime);
-		resource = resources.client().resource("/sync/times/testman/101");
-		resource.accept("application/json");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
-		List<Time> resultingTimes = resource.type("application/json").put(returnType, timesToSend);
+		resource = resources.getJerseyTest().target("/sync/times/testman/101").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
+		List<Time> resultingTimes = resource.request("application/json").put(Entity.json(timesToSend), returnType);
 		Assert.assertEquals("Number of times returned", 0, resultingTimes.size());
 
-		resource = resources.client().resource("/sync/times/testman/100");
-		resource.accept("application/json");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
-		resultingTimes = resource.type("application/json").put(returnType, timesToSend);
+		resource = resources.getJerseyTest().target("/sync/times/testman/100").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
+		resultingTimes = resource.request("application/json").put(Entity.json(timesToSend), returnType);
 		Assert.assertEquals("Number of times returned", 1, resultingTimes.size());
 
 	}
@@ -187,17 +189,17 @@ public class TestTimesSyncResource
 
 		Time newTime = new Time(timeID, start, stop, false, now, task, comment);
 		timesToSend.add(newTime);
-		resource = resources.client().resource("/sync/times/otherman/100");
-		resource.accept("application/json");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		resource = resources.getJerseyTest().target("/sync/times/otherman/100").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		try
 		{
-			resource.type("application/json").put(returnType, timesToSend);
+			resource.request("application/json").put(Entity.json(timesToSend), returnType);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -208,17 +210,17 @@ public class TestTimesSyncResource
 
 		Time newTime = new Time(timeID,  start, stop, false, now, task, comment);
 		timesToSend.add(newTime);
-		resource = resources.client().resource("/sync/times/otherman");
-		resource.accept("application/json");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		resource = resources.getJerseyTest().target("/sync/times/otherman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		try
 		{
-			resource.type("application/json").put(returnType, timesToSend);
+			resource.request("application/json").put(Entity.json(timesToSend), returnType);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -233,17 +235,17 @@ public class TestTimesSyncResource
 
 		Time newTime = new Time(timeID, start, stop, false, now, otherTask, comment);
 		timesToSend.add(newTime);
-		resource = resources.client().resource("/sync/times/testman");
-		resource.accept("application/json");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		resource = resources.getJerseyTest().target("/sync/times/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		try
 		{
-			resource.type("application/json").put(returnType, timesToSend);
+			resource.request("application/json").put(Entity.json(timesToSend), returnType);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 

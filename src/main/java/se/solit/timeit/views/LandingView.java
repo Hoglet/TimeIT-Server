@@ -2,12 +2,12 @@ package se.solit.timeit.views;
 
 import javax.servlet.http.HttpSession;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class LandingView extends BaseView
 {
 
-	public LandingView(HttpContext context, HttpSession session)
+	public LandingView(UriInfo context, HttpSession session)
 	{
 		super("landing.ftl", null, context, session);
 	}

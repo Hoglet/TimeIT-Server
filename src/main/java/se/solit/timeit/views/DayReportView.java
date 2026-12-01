@@ -19,7 +19,7 @@ import se.solit.timeit.entities.Task;
 import se.solit.timeit.entities.Time;
 import se.solit.timeit.entities.User;
 
-import com.sun.jersey.api.core.HttpContext;
+import javax.ws.rs.core.UriInfo;
 
 public class DayReportView extends ReportView
 {
@@ -28,7 +28,7 @@ public class DayReportView extends ReportView
 	private Map<Integer, List<Time>>	items;
 
 	public DayReportView(EntityManagerFactory emf, ZonedDateTime pointInTime, User user, User reportedUser,
-			HttpContext context, @Session HttpSession session)
+			UriInfo context, @Session HttpSession session)
 	{
 		super("dayReport.ftl", user, pointInTime, reportedUser, context, session, emf);
 

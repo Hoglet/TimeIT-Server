@@ -1,6 +1,5 @@
 package resources;
 
-import io.dropwizard.auth.basic.BasicAuthProvider;
 import io.dropwizard.testing.junit.ResourceTestRule;
 
 import java.time.Instant;
@@ -30,9 +29,13 @@ import se.solit.timeit.entities.Task;
 import se.solit.timeit.entities.User;
 import se.solit.timeit.resources.TasksSyncResource;
 
-import com.sun.jersey.api.client.GenericType;
-import com.sun.jersey.api.client.WebResource;
-import com.sun.jersey.api.client.filter.HTTPBasicAuthFilter;
+import javax.ws.rs.WebApplicationException;
+import javax.ws.rs.client.Entity;
+import javax.ws.rs.client.WebTarget;
+import javax.ws.rs.core.GenericType;
+
+import org.glassfish.jersey.client.ClientProperties;
+import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
 public class TestTasksSyncResource
 {
@@ -49,16 +52,14 @@ public class TestTasksSyncResource
 	private static GenericType<List<Task>>  returnType  = new GenericType<List<Task>>()
 															{
 															};
-	private static BasicAuthProvider<User>  myAuthenticator = new BasicAuthProvider<User>(new MyAuthenticator(emf),
-																	"Authenticator");
+	private static org.glassfish.hk2.utilities.Binder myAuthenticator = new TestAuthInjectableProvider.Binder(new MyAuthenticator(emf));
 
 	@ClassRule
 	public static final ResourceTestRule  resources  = ResourceTestRule.builder()
-	                                                                   .addProvider(
-	                                                                           new ContextInjectableProvider<HttpHeaders>(
-	                                                                             HttpHeaders.class, null))
-	                                                                   .addResource(myAuthenticator)
-	                                                                   .addResource(new TasksSyncResource(emf)).build();
+
+	                                                                   .addProvider(myAuthenticator)
+	                                                                   .addResource(new TasksSyncResource(emf)).addProperty(ClientProperties.FOLLOW_REDIRECTS, false).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory())
+.build();
 
 	@BeforeClass
 	public static void beforeClass()
@@ -98,9 +99,9 @@ public class TestTasksSyncResource
 	public void testTasksGet()
 	{
 		taskdao.add(task);
-		WebResource resource = resources.client().resource("/sync/tasks/testman");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
-		List<Task> resultingTasks = resource.accept("application/json").get(returnType);
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
+		List<Task> resultingTasks = resource.request("application/json").get(returnType);
 
 		Assert.assertEquals(1, resultingTasks.size());
 		Task resultingTask = resultingTasks.get(0);
@@ -112,9 +113,9 @@ public class TestTasksSyncResource
 	{
 		Task task2 = new Task(UUID.randomUUID(), "Task1", null, false, true, user);
 		taskdao.add(task2);
-		WebResource resource = resources.client().resource("/sync/tasks/testman");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
-		List<Task> resultingTasks = resource.accept("application/json").get(returnType);
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
+		List<Task> resultingTasks = resource.request("application/json").get(returnType);
 
 		Assert.assertEquals(1, resultingTasks.size());
 		Task resultingTask = resultingTasks.get(0);
@@ -127,11 +128,11 @@ public class TestTasksSyncResource
 		List<Task> tasksToSend = new ArrayList<Task>();
 		Task newTask = new Task(parentID, "newTask", null, false, false, user);
 		tasksToSend.add(newTask);
-		WebResource resource = resources.client().resource("/sync/tasks/testman");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		List<Task> resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		List<Task> resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 1, resultingTasks.size());
 	}
 
@@ -141,11 +142,11 @@ public class TestTasksSyncResource
 		List<Task> tasksToSend = new ArrayList<Task>();
 		Task newTask = new Task(parentID, "newTask", null, false, true, user);
 		tasksToSend.add(newTask);
-		WebResource resource = resources.client().resource("/sync/tasks/testman");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		List<Task> resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		List<Task> resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 1, resultingTasks.size());
 	}
 
@@ -156,16 +157,16 @@ public class TestTasksSyncResource
 		User otherUser = new User("innocent", "bystander", "unkown", "", null);
 		Task newTask = new Task(parentID, "newTask", null, false, false, otherUser);
 		tasksToSend.add(newTask);
-		WebResource resource = resources.client().resource("/sync/tasks/testman");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		try
 		{
-			resource.accept("application/json").type("application/json").put(returnType, tasksToSend);
+			resource.request("application/json").put(Entity.json(tasksToSend), returnType);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -175,16 +176,16 @@ public class TestTasksSyncResource
 		List<Task> tasksToSend = new ArrayList<Task>();
 		Task newTask = new Task(parentID, "newTask", null, false, false, user);
 		tasksToSend.add(newTask);
-		WebResource resource = resources.client().resource("/sync/tasks/otherman");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/otherman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		try
 		{
-			resource.accept("application/json").type("application/json").put(returnType, tasksToSend);
+			resource.request("application/json").put(Entity.json(tasksToSend), returnType);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -197,11 +198,11 @@ public class TestTasksSyncResource
 		tasksToSend.add(child);
 		tasksToSend.add(parent);
 
-		WebResource resource = resources.client().resource("/sync/tasks/testman");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		List<Task> resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		List<Task> resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 2, resultingTasks.size());
 	}
 
@@ -214,11 +215,11 @@ public class TestTasksSyncResource
 		tasksToSend.add(parent);
 		tasksToSend.add(child);
 
-		WebResource resource = resources.client().resource("/sync/tasks/testman");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		List<Task> resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		List<Task> resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 2, resultingTasks.size());
 	}
 
@@ -230,18 +231,18 @@ public class TestTasksSyncResource
 		Instant changeTime2 = Instant.ofEpochSecond(100);
 		Task newTask = new Task(parentID, "newTask", null, false, changeTime2, false, user);
 		tasksToSend.add(newTask);
-		WebResource resource = resources.client().resource("/sync/tasks/testman/100");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman/100").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		List<Task> resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		List<Task> resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 1, resultingTasks.size());
 
-		resource = resources.client().resource("/sync/tasks/testman/101");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		resource = resources.getJerseyTest().target("/sync/tasks/testman/101").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 0, resultingTasks.size());
 
 	}
@@ -252,11 +253,11 @@ public class TestTasksSyncResource
 		List<Task> tasksToSend = new ArrayList<Task>();
 		Task newTask = new Task(parentID, "newTask", null, false, true, user);
 		tasksToSend.add(newTask);
-		WebResource resource = resources.client().resource("/sync/tasks/testman/0");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman/0").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		List<Task> resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		List<Task> resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 1, resultingTasks.size());
 	}
 
@@ -267,16 +268,16 @@ public class TestTasksSyncResource
 		User otherUser = new User("innocent", "bystander", "unkown", "", null);
 		Task newTask = new Task(parentID, "newTask", null, false, false, otherUser);
 		tasksToSend.add(newTask);
-		WebResource resource = resources.client().resource("/sync/tasks/testman/0");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman/0").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		try
 		{
-			resource.accept("application/json").type("application/json").put(returnType, tasksToSend);
+			resource.request("application/json").put(Entity.json(tasksToSend), returnType);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -286,16 +287,16 @@ public class TestTasksSyncResource
 		List<Task> tasksToSend = new ArrayList<Task>();
 		Task newTask = new Task(parentID, "newTask", null, false, false, user);
 		tasksToSend.add(newTask);
-		WebResource resource = resources.client().resource("/sync/tasks/otherman/0");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/otherman/0").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		try
 		{
-			resource.accept("application/json").type("application/json").put(returnType, tasksToSend);
+			resource.request("application/json").put(Entity.json(tasksToSend), returnType);
 			Assert.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals("Client response status: 401", e.getMessage());
+			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -308,11 +309,11 @@ public class TestTasksSyncResource
 		tasksToSend.add(child);
 		tasksToSend.add(parent);
 
-		WebResource resource = resources.client().resource("/sync/tasks/testman/0");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman/0").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		List<Task> resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		List<Task> resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 2, resultingTasks.size());
 	}
 
@@ -325,11 +326,11 @@ public class TestTasksSyncResource
 		tasksToSend.add(parent);
 		tasksToSend.add(child);
 
-		WebResource resource = resources.client().resource("/sync/tasks/testman/0");
-		resource.addFilter(new HTTPBasicAuthFilter(TESTMAN_ID, "password"));
+		WebTarget resource = resources.getJerseyTest().target("/sync/tasks/testman/0").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
+		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
-		List<Task> resultingTasks = resource.accept("application/json").type("application/json")
-				.put(returnType, tasksToSend);
+		List<Task> resultingTasks = resource.request("application/json")
+				.put(Entity.json(tasksToSend), returnType);
 		Assert.assertEquals("Number of tasks returned", 2, resultingTasks.size());
 	}
 
