@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpSession;
 import se.solit.timeit.entities.Role;
 import se.solit.timeit.entities.User;
 
-import com.google.common.base.Charsets;
+import java.nio.charset.StandardCharsets;
 import jakarta.ws.rs.core.UriInfo;
 
 public class BaseView extends View
@@ -29,7 +29,7 @@ public class BaseView extends View
 
 	public BaseView(String template, User user, UriInfo context, HttpSession session)
 	{
-		super(template, Charsets.UTF_8);
+		super(template, StandardCharsets.UTF_8);
 		this.user = user;
 		if (session != null)
 		{

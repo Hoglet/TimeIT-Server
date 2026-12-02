@@ -21,7 +21,7 @@ java
 version='1.0'
 project.ext
 {
-	dropwizardVersion = '4.0.17'
+	dropwizardVersion = '5.0.2'
 	h2Version         = '1.4+'
 	postgresversion   = '9.4+'
 	mariadbversion    = '1.1.8'
@@ -74,7 +74,7 @@ dependencies
 	implementation( "io.dropwizard:dropwizard-views-freemarker:$dropwizardVersion" )
 	implementation( "io.dropwizard:dropwizard-jackson:$dropwizardVersion" )
 	implementation( "io.dropwizard:dropwizard-testing:$dropwizardVersion" )
-	testImplementation( "org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-grizzly2:3.0.18" )
+	testImplementation( "org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-grizzly2:3.1.11" )
 	testImplementation( "junit:junit:4.13.2" )
 	testImplementation( "org.junit.jupiter:junit-jupiter:5.14.2" )
 	testImplementation( "org.junit.vintage:junit-vintage-engine:5.14.2" )

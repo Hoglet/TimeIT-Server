@@ -19,7 +19,7 @@ import javax.mail.internet.AddressException;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.servlet.DispatcherType;
 
-import org.eclipse.jetty.server.session.SessionHandler;
+import org.eclipse.jetty.ee10.servlet.SessionHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
