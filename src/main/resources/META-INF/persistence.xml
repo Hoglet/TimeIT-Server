@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<persistence xmlns="http://java.sun.com/xml/ns/persistence" version="2.0">
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.0">
 	<persistence-unit name="Default" transaction-type="RESOURCE_LOCAL">
 	    <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
         <exclude-unlisted-classes>false</exclude-unlisted-classes>
 		<properties>
 		    <property name="eclipselink.ddl-generation" value="create-tables"/>
             <property name="eclipselink.ddl-generation.output-mode" value="database"/>
-			<property name="javax.persistence.schema-generation.database.action"
+			<property name="jakarta.persistence.schema-generation.database.action"
 				value="create" />
 		</properties>
 	</persistence-unit>
@@ -16,17 +16,17 @@
         <properties>
       
       <!--
-     	<property name="javax.persistence.jdbc.driver" value="org.apache.derby.jdbc.EmbeddedDriver"/>
-     	<property name="javax.persistence.jdbc.url" value="jdbc:derby:memory:test-jpa;create=true"/>
-      	<property name="javax.persistence.jdbc.user" value="APP"/>
-      	<property name="javax.persistence.jdbc.password" value="APP"/>
-      	<property name="javax.persistence.schema-generation.database.action"
+     	<property name="jakarta.persistence.jdbc.driver" value="org.apache.derby.jdbc.EmbeddedDriver"/>
+     	<property name="jakarta.persistence.jdbc.url" value="jdbc:derby:memory:test-jpa;create=true"/>
+      	<property name="jakarta.persistence.jdbc.user" value="APP"/>
+      	<property name="jakarta.persistence.jdbc.password" value="APP"/>
+      	<property name="jakarta.persistence.schema-generation.database.action"
 				value="drop-and-create" />
 			-->	
 			
-			<property name="javax.persistence.jdbc.driver" value="org.h2.Driver" />
-			<property name="javax.persistence.jdbc.url" value="jdbc:h2:mem:test2" />
-			<property name="javax.persistence.schema-generation.database.action"
+			<property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver" />
+			<property name="jakarta.persistence.jdbc.url" value="jdbc:h2:mem:test2" />
+			<property name="jakarta.persistence.schema-generation.database.action"
 				value="drop-and-create" />
 				
 		</properties>

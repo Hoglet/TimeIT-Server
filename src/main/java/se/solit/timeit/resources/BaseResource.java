@@ -3,9 +3,9 @@ package se.solit.timeit.resources;
 import java.net.URI;
 import java.net.URISyntaxException;
 
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.WebApplicationException;
-import javax.ws.rs.core.Response;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 
 public class BaseResource
 {

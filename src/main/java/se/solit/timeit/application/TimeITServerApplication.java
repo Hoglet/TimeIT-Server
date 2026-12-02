@@ -16,8 +16,8 @@ import java.util.Collections;
 import java.util.EnumSet;
 
 import javax.mail.internet.AddressException;
-import javax.persistence.EntityManagerFactory;
-import javax.servlet.DispatcherType;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.servlet.DispatcherType;
 
 import org.eclipse.jetty.server.session.SessionHandler;
 import org.slf4j.Logger;

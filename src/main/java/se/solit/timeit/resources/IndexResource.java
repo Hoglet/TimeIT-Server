@@ -7,18 +7,18 @@ import io.dropwizard.views.common.View;
 import java.net.URISyntaxException;
 import java.util.Optional;
 
-import javax.persistence.EntityManagerFactory;
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.GET;
-import javax.ws.rs.Path;
-import javax.ws.rs.Produces;
-import javax.ws.rs.core.Context;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
 
 import se.solit.timeit.entities.User;
 import se.solit.timeit.views.IndexView;
 import se.solit.timeit.views.LandingView;
 
-import javax.ws.rs.core.UriInfo;
+import jakarta.ws.rs.core.UriInfo;
 
 @Path("/")
 public class IndexResource extends BaseResource

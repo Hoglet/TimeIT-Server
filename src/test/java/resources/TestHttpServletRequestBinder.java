@@ -1,6 +1,6 @@
 package resources;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
 import org.mockito.Mockito;

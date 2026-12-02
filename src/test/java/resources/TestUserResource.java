@@ -11,11 +11,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.EntityNotFoundException;
-import javax.persistence.Persistence;
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.core.HttpHeaders;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.Persistence;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.core.HttpHeaders;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AfterAll;
@@ -40,11 +40,11 @@ import se.solit.timeit.resources.UserResource;
 
 import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.ImmutableList;
-import javax.ws.rs.client.Client;
-import javax.ws.rs.client.Entity;
-import javax.ws.rs.client.WebTarget;
+import jakarta.ws.rs.client.Client;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.client.WebTarget;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
-import javax.ws.rs.core.Form;
+import jakarta.ws.rs.core.Form;
 
 @ExtendWith(DropwizardExtensionsSupport.class)
 public class TestUserResource
@@ -141,7 +141,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -185,7 +185,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -218,7 +218,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -254,7 +254,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -296,7 +296,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -334,7 +334,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -370,7 +370,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -407,7 +407,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -444,7 +444,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -480,7 +480,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
@@ -518,7 +518,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -548,7 +548,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -580,7 +580,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -620,7 +620,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -649,7 +649,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 

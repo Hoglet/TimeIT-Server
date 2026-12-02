@@ -4,8 +4,8 @@ import java.lang.reflect.Field;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
 
 import org.junit.After;
 import org.junit.AfterClass;

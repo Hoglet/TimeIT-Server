@@ -6,7 +6,7 @@ import io.dropwizard.auth.basic.BasicCredentials;
 
 import java.util.Optional;
 
-import javax.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityManagerFactory;
 
 import se.solit.timeit.dao.UserDAO;
 import se.solit.timeit.entities.User;

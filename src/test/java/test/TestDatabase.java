@@ -1,6 +1,6 @@
 package test;
 
-import javax.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityManagerFactory;
 
 import org.junit.After;
 import org.junit.Assert;

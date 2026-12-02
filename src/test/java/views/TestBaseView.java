@@ -1,8 +1,8 @@
 package views;
 
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
-import javax.servlet.http.HttpSession;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+import jakarta.servlet.http.HttpSession;
 
 import org.junit.AfterClass;
 import org.junit.Assert;
@@ -12,7 +12,7 @@ import org.mockito.Mockito;
 import se.solit.timeit.entities.User;
 import se.solit.timeit.views.BaseView;
 
-import javax.ws.rs.core.UriInfo;
+import jakarta.ws.rs.core.UriInfo;
 
 public class TestBaseView
 {

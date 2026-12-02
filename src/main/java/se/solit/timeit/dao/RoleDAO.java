@@ -2,8 +2,8 @@ package se.solit.timeit.dao;
 
 import java.util.Collection;
 
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
 
 import se.solit.timeit.entities.Role;
 

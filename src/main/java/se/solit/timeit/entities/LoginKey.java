@@ -4,9 +4,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 import javax.annotation.concurrent.Immutable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Id;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
 
 import se.solit.timeit.serializers.DateAsTimestampSerializer;
 

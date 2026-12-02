@@ -5,10 +5,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
-import javax.persistence.Query;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+import jakarta.persistence.Query;
 
 import se.solit.timeit.dao.RoleDAO;
 import se.solit.timeit.dao.UserDAO;
@@ -28,11 +28,11 @@ public class Database
 	public EntityManagerFactory createJpaPersistFactory()
 	{
 		Map<String, String> props = new HashMap<String, String>();
-		props.put("javax.persistence.jdbc.url", conf.getUrl());
-		props.put("javax.persistence.jdbc.user", conf.getUser());
-		props.put("javax.persistence.jdbc.password", conf.getPassword());
-		props.put("javax.persistence.jdbc.driver", conf.getDriverClass());
-		props.put("javax.persistence.schema-generation.database.action", "create");
+		props.put("jakarta.persistence.jdbc.url", conf.getUrl());
+		props.put("jakarta.persistence.jdbc.user", conf.getUser());
+		props.put("jakarta.persistence.jdbc.password", conf.getPassword());
+		props.put("jakarta.persistence.jdbc.driver", conf.getDriverClass());
+		props.put("jakarta.persistence.schema-generation.database.action", "create");
 		EntityManagerFactory emf = Persistence.createEntityManagerFactory("Default", props);
 		populateTables(emf);
 		cleanData(emf);

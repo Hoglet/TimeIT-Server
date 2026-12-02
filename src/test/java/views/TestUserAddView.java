@@ -1,8 +1,8 @@
 package views;
 
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
-import javax.servlet.http.HttpSession;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+import jakarta.servlet.http.HttpSession;
 
 import org.junit.After;
 import org.junit.AfterClass;

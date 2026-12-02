@@ -5,8 +5,8 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.UUID;
 
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
 
 import org.junit.After;
 import org.junit.AfterClass;

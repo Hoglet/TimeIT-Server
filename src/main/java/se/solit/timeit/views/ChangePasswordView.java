@@ -1,10 +1,10 @@
 package se.solit.timeit.views;
 
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpSession;
 
 import se.solit.timeit.entities.User;
 
-import javax.ws.rs.core.UriInfo;
+import jakarta.ws.rs.core.UriInfo;
 
 public class ChangePasswordView extends BaseView
 {

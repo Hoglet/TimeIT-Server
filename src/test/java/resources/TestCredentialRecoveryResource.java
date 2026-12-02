@@ -8,12 +8,12 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.AddressException;
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
-import javax.persistence.Query;
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.core.HttpHeaders;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+import jakarta.persistence.Query;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.core.HttpHeaders;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AfterAll;
@@ -36,11 +36,11 @@ import se.solit.timeit.utilities.Email;
 
 import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.ImmutableList;
-import javax.ws.rs.client.Client;
-import javax.ws.rs.client.Entity;
-import javax.ws.rs.WebApplicationException;
-import javax.ws.rs.client.WebTarget;
-import javax.ws.rs.core.Form;
+import jakarta.ws.rs.client.Client;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.client.WebTarget;
+import jakarta.ws.rs.core.Form;
 
 @ExtendWith(DropwizardExtensionsSupport.class)
 public class TestCredentialRecoveryResource
@@ -60,10 +60,10 @@ public class TestCredentialRecoveryResource
 																		new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
 																	.addProvider(new org.glassfish.hk2.utilities.binding.AbstractBinder() {
 																		protected void configure() {
-																			javax.servlet.http.HttpServletRequest mockReq = org.mockito.Mockito.mock(javax.servlet.http.HttpServletRequest.class);
+																			jakarta.servlet.http.HttpServletRequest mockReq = org.mockito.Mockito.mock(jakarta.servlet.http.HttpServletRequest.class);
 																			org.mockito.Mockito.when(mockReq.getSession(org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(mockSession);
 																			org.mockito.Mockito.when(mockReq.getSession()).thenReturn(mockSession);
-																			bind(mockReq).to(javax.servlet.http.HttpServletRequest.class);
+																			bind(mockReq).to(jakarta.servlet.http.HttpServletRequest.class);
 																		}
 																	})
 																.addProvider(
@@ -140,7 +140,7 @@ public class TestCredentialRecoveryResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Email capturedEmail = mockMailer.getEmail();
@@ -192,7 +192,7 @@ public class TestCredentialRecoveryResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 		Assertions.assertEquals("No user connected to wrong@address.org", mockSession.getAttribute("message"));
 	}
@@ -222,7 +222,7 @@ public class TestCredentialRecoveryResource
 		}
 		catch (WebApplicationException e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -243,7 +243,7 @@ public class TestCredentialRecoveryResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 		User daUser = userDAO.getUser(user.getUsername());
 		Assertions.assertEquals(Crypto.encrypt(password), daUser.getPassword());

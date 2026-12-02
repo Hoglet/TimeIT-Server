@@ -6,10 +6,10 @@ import io.dropwizard.views.common.ViewMessageBodyWriter;
 import java.util.Locale;
 import java.util.UUID;
 
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.core.HttpHeaders;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.core.HttpHeaders;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -27,8 +27,8 @@ import se.solit.timeit.entities.User;
 import se.solit.timeit.resources.ReportResource;
 
 import com.codahale.metrics.MetricRegistry;
-import javax.ws.rs.client.Client;
-import javax.ws.rs.client.WebTarget;
+import jakarta.ws.rs.client.Client;
+import jakarta.ws.rs.client.WebTarget;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
 @ExtendWith(DropwizardExtensionsSupport.class)
@@ -105,7 +105,7 @@ public class TestReportResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -145,7 +145,7 @@ public class TestReportResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -162,7 +162,7 @@ public class TestReportResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -179,7 +179,7 @@ public class TestReportResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -209,7 +209,7 @@ public class TestReportResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((jakarta.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 

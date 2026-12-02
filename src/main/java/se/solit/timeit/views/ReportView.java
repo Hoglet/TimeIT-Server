@@ -6,8 +6,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.persistence.EntityManagerFactory;
-import javax.servlet.http.HttpSession;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.servlet.http.HttpSession;
 
 import se.solit.timeit.dao.TimeDAO;
 import se.solit.timeit.dao.TimeDescriptor;
@@ -15,7 +15,7 @@ import se.solit.timeit.dao.TimeDescriptorList;
 import se.solit.timeit.entities.Task;
 import se.solit.timeit.entities.User;
 
-import javax.ws.rs.core.UriInfo;
+import jakarta.ws.rs.core.UriInfo;
 
 public class ReportView extends BaseView
 {

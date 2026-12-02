@@ -2,9 +2,9 @@ package se.solit.timeit.resources;
 
 import java.util.UUID;
 
-import javax.persistence.EntityManagerFactory;
-import javax.ws.rs.WebApplicationException;
-import javax.ws.rs.core.Response;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 
 import se.solit.timeit.dao.TaskDAO;
 import se.solit.timeit.entities.Task;

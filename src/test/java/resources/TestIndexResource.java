@@ -4,10 +4,10 @@ import io.dropwizard.testing.junit5.ResourceExtension;
 import io.dropwizard.views.common.ViewMessageBodyWriter;
 
 import java.util.UUID;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.core.HttpHeaders;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.core.HttpHeaders;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -26,9 +26,9 @@ import se.solit.timeit.resources.IndexResource;
 
 import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.ImmutableList;
-import javax.ws.rs.client.Client;
-import javax.ws.rs.WebApplicationException;
-import javax.ws.rs.client.WebTarget;
+import jakarta.ws.rs.client.Client;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.client.WebTarget;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
 @ExtendWith(DropwizardExtensionsSupport.class)
@@ -104,7 +104,7 @@ public class TestIndexResource
 		}
 		catch (Exception e)
 		{
-			Assertions.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
+			Assertions.assertTrue(e instanceof jakarta.ws.rs.WebApplicationException);
 		}
 	}
 
