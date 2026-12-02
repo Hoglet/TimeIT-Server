@@ -1,7 +1,7 @@
 package resources;
 
-import io.dropwizard.testing.junit.ResourceTestRule;
-import io.dropwizard.views.ViewMessageBodyWriter;
+import io.dropwizard.testing.junit5.ResourceExtension;
+import io.dropwizard.views.common.ViewMessageBodyWriter;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -11,11 +11,12 @@ import javax.persistence.Persistence;
 import javax.servlet.http.HttpSession;
 import javax.ws.rs.core.HttpHeaders;
 
-import org.junit.AfterClass;
-import org.junit.Assert;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 import org.mockito.Mockito;
 
 import se.solit.timeit.application.MyAuthenticator;
@@ -30,6 +31,7 @@ import javax.ws.rs.client.Client;
 import javax.ws.rs.client.WebTarget;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
+@ExtendWith(DropwizardExtensionsSupport.class)
 public class TestReportResource
 {
 	private static EntityManagerFactory      emf              = Persistence.createEntityManagerFactory("test");
@@ -43,8 +45,8 @@ public class TestReportResource
 	private final static HttpSession         mockSession      = Mockito.mock(HttpSession.class);
 
 	@SuppressWarnings("deprecation")
-	@ClassRule
-	public static final ResourceTestRule     resources  = ResourceTestRule.builder()
+
+	public static final ResourceExtension     resources  = ResourceExtension.builder()
 	                                                                      .addResource(new ReportResource(emf))
 	                                                                      .addProvider(
 	                                                                                 new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
@@ -57,7 +59,7 @@ public class TestReportResource
 	                                                                                            HttpHeaders.class, null))
 	                                                                      .addProvider(myAuthenticator).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
-	@BeforeClass
+	@BeforeAll
 	public static void beforeClass()
 	{
 		Locale.setDefault(new Locale("en", "UK"));
@@ -72,7 +74,7 @@ public class TestReportResource
 		taskDAO.add(task);
 	}
 
-	@AfterClass
+	@AfterAll
 	public static void tearDownAfterClass() throws Exception
 	{
 		emf.close();
@@ -85,9 +87,9 @@ public class TestReportResource
 		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12/1").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("<div id=\"DayReport\""));
-		Assert.assertTrue(actual.contains("<div id=\"month\">December</div>"));
-		Assert.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
+		Assertions.assertTrue(actual.contains("<div id=\"DayReport\""));
+		Assertions.assertTrue(actual.contains("<div id=\"month\">December</div>"));
+		Assertions.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
 	}
 
 	@Test
@@ -103,7 +105,7 @@ public class TestReportResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -114,9 +116,9 @@ public class TestReportResource
 		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("<div id=\"MonthReport\""));
-		Assert.assertTrue(actual.contains("<div id=\"month\">December</div>"));
-		Assert.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
+		Assertions.assertTrue(actual.contains("<div id=\"MonthReport\""));
+		Assertions.assertTrue(actual.contains("<div id=\"month\">December</div>"));
+		Assertions.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
 	}
 
 	@Test
@@ -126,8 +128,8 @@ public class TestReportResource
 		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("<div id=\"YearReport\""));
-		Assert.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
+		Assertions.assertTrue(actual.contains("<div id=\"YearReport\""));
+		Assertions.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
 	}
 
 	@Test
@@ -143,7 +145,7 @@ public class TestReportResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -156,11 +158,11 @@ public class TestReportResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -173,11 +175,11 @@ public class TestReportResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -188,10 +190,10 @@ public class TestReportResource
 		WebTarget resource = resources.getJerseyTest().target("/report/minion/2014/12/1/" + taskID).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic("minion", "password"));
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("<div id=\"DetailsReport\""));
-		Assert.assertTrue(actual.contains("<div id=\"month\">December</div>"));
-		Assert.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
-		Assert.assertTrue(actual.contains("<h2> TaskName </h2>"));
+		Assertions.assertTrue(actual.contains("<div id=\"DetailsReport\""));
+		Assertions.assertTrue(actual.contains("<div id=\"month\">December</div>"));
+		Assertions.assertTrue(actual.contains("<div id=\"year\">2014</div>"));
+		Assertions.assertTrue(actual.contains("<h2> TaskName </h2>"));
 	}
 
 	@Test
@@ -207,7 +209,7 @@ public class TestReportResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 

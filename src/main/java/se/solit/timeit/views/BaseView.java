@@ -1,6 +1,6 @@
 package se.solit.timeit.views;
 
-import io.dropwizard.views.View;
+import io.dropwizard.views.common.View;
 
 import java.time.ZonedDateTime;
 import java.util.AbstractMap.SimpleEntry;

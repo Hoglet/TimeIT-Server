@@ -20,9 +20,9 @@ import freemarker.template.DefaultObjectWrapperBuilder;
 import freemarker.template.Template;
 import freemarker.template.Version;
 
-import io.dropwizard.views.View;
-import io.dropwizard.views.ViewRenderException;
-import io.dropwizard.views.ViewRenderer;
+import io.dropwizard.views.common.View;
+import io.dropwizard.views.common.ViewRenderException;
+import io.dropwizard.views.common.ViewRenderer;
 
 /**
  * FreeMarker {@link ViewRenderer} that keeps the pre-Dropwizard-1.x behavior:

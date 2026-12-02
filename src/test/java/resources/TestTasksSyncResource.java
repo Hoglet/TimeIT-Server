@@ -1,6 +1,6 @@
 package resources;
 
-import io.dropwizard.testing.junit.ResourceTestRule;
+import io.dropwizard.testing.junit5.ResourceExtension;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -13,13 +13,14 @@ import javax.persistence.Persistence;
 import javax.persistence.TypedQuery;
 import javax.ws.rs.core.HttpHeaders;
 
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 
 import se.solit.timeit.application.MyAuthenticator;
 import se.solit.timeit.dao.TaskDAO;
@@ -37,6 +38,7 @@ import javax.ws.rs.core.GenericType;
 import org.glassfish.jersey.client.ClientProperties;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
+@ExtendWith(DropwizardExtensionsSupport.class)
 public class TestTasksSyncResource
 {
 
@@ -54,14 +56,14 @@ public class TestTasksSyncResource
 															};
 	private static org.glassfish.hk2.utilities.Binder myAuthenticator = new TestAuthInjectableProvider.Binder(new MyAuthenticator(emf));
 
-	@ClassRule
-	public static final ResourceTestRule  resources  = ResourceTestRule.builder()
+
+	public static final ResourceExtension  resources  = ResourceExtension.builder()
 
 	                                                                   .addProvider(myAuthenticator)
 	                                                                   .addResource(new TasksSyncResource(emf)).addProperty(ClientProperties.FOLLOW_REDIRECTS, false).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory())
 .build();
 
-	@BeforeClass
+	@BeforeAll
 	public static void beforeClass()
 	{
 		user = new User(TESTMAN_ID, TESTMAN_ID, "password", "", new ArrayList<Role>());
@@ -69,18 +71,18 @@ public class TestTasksSyncResource
 		task = new Task(UUID.randomUUID(), "Task1", null, user);
 	}
 
-	@AfterClass
+	@AfterAll
 	public static void afterClass()
 	{
 		emf.close();
 	}
 
-	@Before
+	@BeforeEach
 	public void setUp()
 	{
 	}
 
-	@After
+	@AfterEach
 	public void tearDown()
 	{
 		EntityManager em = emf.createEntityManager();
@@ -103,9 +105,9 @@ public class TestTasksSyncResource
 		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		List<Task> resultingTasks = resource.request("application/json").get(returnType);
 
-		Assert.assertEquals(1, resultingTasks.size());
+		Assertions.assertEquals(1, resultingTasks.size());
 		Task resultingTask = resultingTasks.get(0);
-		Assert.assertTrue(resultingTask.equals(task));
+		Assertions.assertTrue(resultingTask.equals(task));
 	}
 
 	@Test
@@ -117,9 +119,9 @@ public class TestTasksSyncResource
 		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		List<Task> resultingTasks = resource.request("application/json").get(returnType);
 
-		Assert.assertEquals(1, resultingTasks.size());
+		Assertions.assertEquals(1, resultingTasks.size());
 		Task resultingTask = resultingTasks.get(0);
-		Assert.assertTrue(resultingTask.equals(task2));
+		Assertions.assertTrue(resultingTask.equals(task2));
 	}
 
 	@Test
@@ -133,7 +135,7 @@ public class TestTasksSyncResource
 
 		List<Task> resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 1, resultingTasks.size());
+		Assertions.assertEquals(1, resultingTasks.size(), "Number of tasks returned");
 	}
 
 	@Test
@@ -147,7 +149,7 @@ public class TestTasksSyncResource
 
 		List<Task> resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 1, resultingTasks.size());
+		Assertions.assertEquals(1, resultingTasks.size(), "Number of tasks returned");
 	}
 
 	@Test
@@ -162,11 +164,11 @@ public class TestTasksSyncResource
 		try
 		{
 			resource.request("application/json").put(Entity.json(tasksToSend), returnType);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -181,11 +183,11 @@ public class TestTasksSyncResource
 		try
 		{
 			resource.request("application/json").put(Entity.json(tasksToSend), returnType);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -203,7 +205,7 @@ public class TestTasksSyncResource
 
 		List<Task> resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 2, resultingTasks.size());
+		Assertions.assertEquals(2, resultingTasks.size(), "Number of tasks returned");
 	}
 
 	@Test
@@ -220,7 +222,7 @@ public class TestTasksSyncResource
 
 		List<Task> resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 2, resultingTasks.size());
+		Assertions.assertEquals(2, resultingTasks.size(), "Number of tasks returned");
 	}
 
 	/**/
@@ -236,14 +238,14 @@ public class TestTasksSyncResource
 
 		List<Task> resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 1, resultingTasks.size());
+		Assertions.assertEquals(1, resultingTasks.size(), "Number of tasks returned");
 
 		resource = resources.getJerseyTest().target("/sync/tasks/testman/101").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 
 		resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 0, resultingTasks.size());
+		Assertions.assertEquals(0, resultingTasks.size(), "Number of tasks returned");
 
 	}
 
@@ -258,7 +260,7 @@ public class TestTasksSyncResource
 
 		List<Task> resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 1, resultingTasks.size());
+		Assertions.assertEquals(1, resultingTasks.size(), "Number of tasks returned");
 	}
 
 	@Test
@@ -273,11 +275,11 @@ public class TestTasksSyncResource
 		try
 		{
 			resource.request("application/json").put(Entity.json(tasksToSend), returnType);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -292,11 +294,11 @@ public class TestTasksSyncResource
 		try
 		{
 			resource.request("application/json").put(Entity.json(tasksToSend), returnType);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -314,7 +316,7 @@ public class TestTasksSyncResource
 
 		List<Task> resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 2, resultingTasks.size());
+		Assertions.assertEquals(2, resultingTasks.size(), "Number of tasks returned");
 	}
 
 	@Test
@@ -331,7 +333,7 @@ public class TestTasksSyncResource
 
 		List<Task> resultingTasks = resource.request("application/json")
 				.put(Entity.json(tasksToSend), returnType);
-		Assert.assertEquals("Number of tasks returned", 2, resultingTasks.size());
+		Assertions.assertEquals(2, resultingTasks.size(), "Number of tasks returned");
 	}
 
 }

@@ -1,7 +1,7 @@
 package resources;
 
-import io.dropwizard.testing.junit.ResourceTestRule;
-import io.dropwizard.views.ViewMessageBodyWriter;
+import io.dropwizard.testing.junit5.ResourceExtension;
+import io.dropwizard.views.common.ViewMessageBodyWriter;
 
 import java.time.Instant;
 import java.util.List;
@@ -14,13 +14,14 @@ import javax.persistence.TypedQuery;
 import javax.servlet.http.HttpSession;
 import javax.ws.rs.core.HttpHeaders;
 
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 import org.mockito.Mockito;
 
 import se.solit.timeit.application.MyAuthenticator;
@@ -39,6 +40,7 @@ import javax.ws.rs.client.WebTarget;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 import javax.ws.rs.core.Form;
 
+@ExtendWith(DropwizardExtensionsSupport.class)
 public class TestTaskResource
 {
 	private static final UUID                taskID          = UUID.randomUUID();
@@ -49,8 +51,8 @@ public class TestTaskResource
 	private Task                             task;
 	private final static HttpSession         mockSession     = Mockito.mock(HttpSession.class);
 
-	@ClassRule
-	public static final ResourceTestRule     resources = ResourceTestRule.builder()
+
+	public static final ResourceExtension     resources = ResourceExtension.builder()
 	                                                                     .addResource( new TaskResource(emf))
 	                                                                     .addProvider( new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
 	                                                                     .addProvider(new TestHttpServletRequestBinder())
@@ -61,7 +63,7 @@ public class TestTaskResource
 	                                                                                         HttpHeaders.class, null))
 	                                                                     .addProvider(myAuthenticator).setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
-	@BeforeClass
+	@BeforeAll
 	public static void beforeClass()
 	{
 		UserDAO userDAO = new UserDAO(emf);
@@ -72,20 +74,20 @@ public class TestTaskResource
 		userDAO.add(testUser);
 	}
 
-	@AfterClass
+	@AfterAll
 	public static void afterClass()
 	{
 		emf.close();
 	}
 
-	@Before
+	@BeforeEach
 	public void setUp()
 	{
 		task = new Task(taskID, "admin stuff", null, Instant.now().minusSeconds(2), false, user);
 		taskDAO.add(task);
 	}
 
-	@After
+	@AfterEach
 	public void tearDown()
 	{
 		EntityManager em = emf.createEntityManager();
@@ -112,9 +114,9 @@ public class TestTaskResource
 		WebTarget resource = resources.getJerseyTest().target("/task/add").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("admin stuff"));
-		Assert.assertTrue(actual.contains("<h2>Add task</h2>"));
-		Assert.assertTrue(actual.contains("<form method=\"POST\" action='/task/add'"));
+		Assertions.assertTrue(actual.contains("admin stuff"));
+		Assertions.assertTrue(actual.contains("<h2>Add task</h2>"));
+		Assertions.assertTrue(actual.contains("<form method=\"POST\" action='/task/add'"));
 	}
 
 	@Test
@@ -124,9 +126,9 @@ public class TestTaskResource
 		WebTarget resource = resources.getJerseyTest().target("/task/edit/" + taskID).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("admin stuff"));
-		Assert.assertTrue(actual.contains("<h2>Edit task</h2>"));
-		Assert.assertTrue(actual.contains("<form method=\"POST\" action='/task/edit'"));
+		Assertions.assertTrue(actual.contains("admin stuff"));
+		Assertions.assertTrue(actual.contains("<h2>Edit task</h2>"));
+		Assertions.assertTrue(actual.contains("<form method=\"POST\" action='/task/edit'"));
 	}
 
 	@Test
@@ -138,12 +140,12 @@ public class TestTaskResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -156,11 +158,11 @@ public class TestTaskResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -185,13 +187,13 @@ public class TestTaskResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Task actual = taskDAO.getByID(id);
-		Assert.assertEquals(expected.getID(), actual.getID());
-		Assert.assertEquals(expected.getName(), actual.getName());
-		Assert.assertEquals(expected.getParent(), actual.getParent());
+		Assertions.assertEquals(expected.getID(), actual.getID());
+		Assertions.assertEquals(expected.getName(), actual.getName());
+		Assertions.assertEquals(expected.getParent(), actual.getParent());
 	}
 
 	@Test
@@ -210,11 +212,11 @@ public class TestTaskResource
 		try
 		{
 			resource.request("text/html").post(Entity.form(form), String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -239,13 +241,13 @@ public class TestTaskResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Task actual = taskDAO.getByID(id);
-		Assert.assertEquals(expected.getID(), actual.getID());
-		Assert.assertEquals(expected.getName(), actual.getName());
-		Assert.assertEquals(expected.getParent(), actual.getParent());
+		Assertions.assertEquals(expected.getID(), actual.getID());
+		Assertions.assertEquals(expected.getName(), actual.getName());
+		Assertions.assertEquals(expected.getParent(), actual.getParent());
 	}
 
 	@Test
@@ -268,13 +270,13 @@ public class TestTaskResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Task actual = taskDAO.getByID(taskID);
-		Assert.assertEquals(expected.getID(), actual.getID());
-		Assert.assertEquals(expected.getName(), actual.getName());
-		Assert.assertEquals(expected.getParent(), actual.getParent());
+		Assertions.assertEquals(expected.getID(), actual.getID());
+		Assertions.assertEquals(expected.getName(), actual.getName());
+		Assertions.assertEquals(expected.getParent(), actual.getParent());
 	}
 
 	@Test
@@ -301,13 +303,13 @@ public class TestTaskResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Task actual = taskDAO.getByID(id);
-		Assert.assertEquals(expected.getID(), actual.getID());
-		Assert.assertEquals(expected.getName(), actual.getName());
-		Assert.assertEquals(expected.getParent().toString(), actual.getParent().toString());
+		Assertions.assertEquals(expected.getID(), actual.getID());
+		Assertions.assertEquals(expected.getName(), actual.getName());
+		Assertions.assertEquals(expected.getParent().toString(), actual.getParent().toString());
 	}
 
 	@Test
@@ -327,11 +329,11 @@ public class TestTaskResource
 		try
 		{
 			resource.request("text/html").post(Entity.form(form), String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -353,14 +355,14 @@ public class TestTaskResource
 		try
 		{
 			resource.request("text/html").post(Entity.form(form), String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 		Task result = taskDAO.getByID(id);
-		Assert.assertEquals(name, result.getName());
+		Assertions.assertEquals(name, result.getName());
 	}
 
 	@Test
@@ -379,9 +381,9 @@ public class TestTaskResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
+			Assertions.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
 		}
-		Assert.assertEquals(id, taskDAO.getByID(id).getID());
+		Assertions.assertEquals(id, taskDAO.getByID(id).getID());
 	}
 
 	@Test
@@ -397,13 +399,13 @@ public class TestTaskResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
-		Assert.assertEquals(task2delete, taskDAO.getByID(id));
+		Assertions.assertEquals(task2delete, taskDAO.getByID(id));
 	}
 
 	@Test
@@ -422,9 +424,9 @@ public class TestTaskResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
+			Assertions.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
 		}
-		Assert.assertEquals(id, taskDAO.getByID(id).getID());
+		Assertions.assertEquals(id, taskDAO.getByID(id).getID());
 	}
 
 }

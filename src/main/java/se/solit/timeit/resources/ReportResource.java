@@ -3,7 +3,7 @@ package se.solit.timeit.resources;
 import io.dropwizard.auth.Auth;
 import io.dropwizard.jersey.caching.CacheControl;
 import io.dropwizard.jersey.sessions.Session;
-import io.dropwizard.views.View;
+import io.dropwizard.views.common.View;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;

@@ -1,8 +1,8 @@
 package resources;
 
-import static org.junit.Assert.fail;
-import io.dropwizard.testing.junit.ResourceTestRule;
-import io.dropwizard.views.ViewMessageBodyWriter;
+import static org.junit.jupiter.api.Assertions.fail;
+import io.dropwizard.testing.junit5.ResourceExtension;
+import io.dropwizard.views.common.ViewMessageBodyWriter;
 
 import java.sql.SQLException;
 import java.time.Instant;
@@ -17,13 +17,14 @@ import javax.persistence.Persistence;
 import javax.servlet.http.HttpSession;
 import javax.ws.rs.core.HttpHeaders;
 
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 import org.mockito.Mockito;
 
 import se.solit.timeit.application.MyAuthenticator;
@@ -45,6 +46,7 @@ import javax.ws.rs.client.WebTarget;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 import javax.ws.rs.core.Form;
 
+@ExtendWith(DropwizardExtensionsSupport.class)
 public class TestUserResource
 {
 	private static EntityManagerFactory     emf             = Persistence.createEntityManagerFactory("test");
@@ -57,8 +59,8 @@ public class TestUserResource
 	private User                            minion;
 	private final static HttpSession        mockSession     = Mockito.mock(HttpSession.class);
 
-	@ClassRule
-	public static final ResourceTestRule  resources = ResourceTestRule.builder()
+
+	public static final ResourceExtension  resources = ResourceExtension.builder()
 	                                                                  .addResource(new UserResource(emf))
 	                                                                  .addProvider(
 	                                                                         new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
@@ -75,7 +77,7 @@ public class TestUserResource
 	private Instant      stop    = Instant.ofEpochSecond(100);
 	private final String comment = "Just a comment";
 
-	@BeforeClass
+	@BeforeAll
 	public static void beforeClass()
 	{
 		userDAO = new UserDAO(emf);
@@ -87,20 +89,20 @@ public class TestUserResource
 		userDAO.add(admin);
 	}
 
-	@AfterClass
+	@AfterAll
 	public static void afterClass()
 	{
 		emf.close();
 	}
 
-	@Before
+	@BeforeEach
 	public void setUp()
 	{
 		minion = new User("minion", "Bob C", "password", "email", null);
 		userDAO.add(minion);
 	}
 
-	@After
+	@AfterEach
 	public void tearDown()
 	{
 		try
@@ -123,7 +125,7 @@ public class TestUserResource
 		Mockito.when(mockSession.getAttribute("message")).thenReturn("apa");
 
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("Bob B"));
+		Assertions.assertTrue(actual.contains("Bob B"));
 	}
 
 	@Test
@@ -139,7 +141,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -152,8 +154,8 @@ public class TestUserResource
 
 		String actual = resource.request("text/html").get(String.class);
 
-		Assert.assertTrue(actual.contains("Bob C"));
-		Assert.assertTrue(actual.contains("action='/user/minion'"));
+		Assertions.assertTrue(actual.contains("Bob C"));
+		Assertions.assertTrue(actual.contains("action='/user/minion'"));
 	}
 
 	@Test
@@ -165,8 +167,8 @@ public class TestUserResource
 
 		String actual = resource.request("text/html").get(String.class);
 
-		Assert.assertTrue(actual.contains("Bob C"));
-		Assert.assertTrue(actual.contains("action='/user/minion'"));
+		Assertions.assertTrue(actual.contains("Bob C"));
+		Assertions.assertTrue(actual.contains("action='/user/minion'"));
 	}
 
 	@Test
@@ -179,11 +181,11 @@ public class TestUserResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have denied access");
+			Assertions.fail("Should have denied access");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -216,11 +218,11 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
-		Assert.assertTrue(expected.equals(actual));
+		Assertions.assertTrue(expected.equals(actual));
 	}
 
 	@Test
@@ -252,14 +254,14 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
-		Assert.assertEquals(expected.getName(), actual.getName());
-		Assert.assertEquals(minion.getPassword(), actual.getPassword());
-		Assert.assertEquals(expected.getEmail(), actual.getEmail());
-		Assert.assertEquals("Active roles:", 1, actual.getRoles().size());
+		Assertions.assertEquals(expected.getName(), actual.getName());
+		Assertions.assertEquals(minion.getPassword(), actual.getPassword());
+		Assertions.assertEquals(expected.getEmail(), actual.getEmail());
+		Assertions.assertEquals(1, actual.getRoles().size(), "Active roles:");
 
 	}
 
@@ -294,14 +296,14 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
-		Assert.assertEquals(expected.getName(), actual.getName());
-		Assert.assertEquals(expected.getPassword(), actual.getPassword());
-		Assert.assertEquals(expected.getEmail(), actual.getEmail());
-		Assert.assertEquals("Active roles:", 0, actual.getRoles().size());
+		Assertions.assertEquals(expected.getName(), actual.getName());
+		Assertions.assertEquals(expected.getPassword(), actual.getPassword());
+		Assertions.assertEquals(expected.getEmail(), actual.getEmail());
+		Assertions.assertEquals(0, actual.getRoles().size(), "Active roles:");
 
 	}
 
@@ -332,11 +334,11 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
-		Assert.assertEquals(admin, actual);
+		Assertions.assertEquals(admin, actual);
 	}
 
 	@Test
@@ -368,11 +370,11 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
-		Assert.assertFalse(expected.equals(actual));
+		Assertions.assertFalse(expected.equals(actual));
 	}
 
 	@Test
@@ -405,11 +407,11 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
-		Assert.assertTrue(expected.equals(actual));
+		Assertions.assertTrue(expected.equals(actual));
 	}
 
 	@Test
@@ -438,11 +440,11 @@ public class TestUserResource
 		try
 		{
 			resource.request("text/html").post(Entity.form(form), String.class);
-			Assert.fail("Should have thrown an Exception");
+			Assertions.fail("Should have thrown an Exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -452,7 +454,7 @@ public class TestUserResource
 
 		String username = "minion";
 		User expected = userDAO.getUser(username);
-		Assert.assertEquals(minion, expected);
+		Assertions.assertEquals(minion, expected);
 
 		Task task = new Task(UUID.randomUUID(), "parent", null, Instant.now(), true, minion);
 		TaskDAO taskdao = new TaskDAO(emf);
@@ -478,11 +480,11 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		User actual = userDAO.getUser(username);
-		Assert.assertTrue(null == actual);
+		Assertions.assertTrue(null == actual);
 	}
 
 	@Test
@@ -490,7 +492,7 @@ public class TestUserResource
 	{
 		String username = "minion";
 		User expected = userDAO.getUser(username);
-		Assert.assertEquals(minion, expected);
+		Assertions.assertEquals(minion, expected);
 
 		Task task = new Task(UUID.randomUUID(), "parent", null, Instant.now(), true, minion);
 		TaskDAO taskdao = new TaskDAO(emf);
@@ -516,7 +518,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -546,7 +548,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -578,7 +580,7 @@ public class TestUserResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -589,8 +591,8 @@ public class TestUserResource
 		WebTarget resource = resources.getJerseyTest().target("/user/minion").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("class=\"tab selected\"><h2>Edit</h2>"));
-		Assert.assertTrue(actual.contains("<td>minion</td>"));
+		Assertions.assertTrue(actual.contains("class=\"tab selected\"><h2>Edit</h2>"));
+		Assertions.assertTrue(actual.contains("<td>minion</td>"));
 	}
 
 	@Test
@@ -601,7 +603,7 @@ public class TestUserResource
 		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("class=\"tab selected\"><h2>Add user</h2>"));
+		Assertions.assertTrue(actual.contains("class=\"tab selected\"><h2>Add user</h2>"));
 	}
 
 	@Test
@@ -614,11 +616,11 @@ public class TestUserResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown an exceptoion");
+			Assertions.fail("Should have thrown an exceptoion");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -630,7 +632,7 @@ public class TestUserResource
 		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("action='/user/delete/minion'"));
+		Assertions.assertTrue(actual.contains("action='/user/delete/minion'"));
 	}
 
 	@Test
@@ -643,11 +645,11 @@ public class TestUserResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 

@@ -1,6 +1,6 @@
 package resources;
 
-import io.dropwizard.testing.junit.ResourceTestRule;
+import io.dropwizard.testing.junit5.ResourceExtension;
 
 import java.sql.SQLException;
 import java.time.Instant;
@@ -14,13 +14,14 @@ import javax.persistence.Persistence;
 import javax.persistence.TypedQuery;
 import javax.ws.rs.core.HttpHeaders;
 
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 
 import se.solit.timeit.application.MyAuthenticator;
 import se.solit.timeit.dao.TaskDAO;
@@ -40,6 +41,7 @@ import javax.ws.rs.core.GenericType;
 import org.glassfish.jersey.client.ClientProperties;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
+@ExtendWith(DropwizardExtensionsSupport.class)
 public class TestTimesSyncResource
 {
 
@@ -63,8 +65,8 @@ public class TestTimesSyncResource
 	private static UUID						timeID  = UUID.randomUUID();
 	private final static String             comment = "Just a comment";
 
-	@ClassRule
-	public static final ResourceTestRule	resources = ResourceTestRule.builder()
+
+	public static final ResourceExtension	resources = ResourceExtension.builder()
 	                                                                    .addProvider(
 	                                                                            new ContextInjectableProvider<HttpHeaders>(
 	                                                                                    HttpHeaders.class, null))
@@ -73,7 +75,7 @@ public class TestTimesSyncResource
 
 	private WebTarget                     resource;
 
-	@BeforeClass
+	@BeforeAll
 	public static void beforeClass()
 	{
 		now = Instant.ofEpochSecond(100);
@@ -88,18 +90,18 @@ public class TestTimesSyncResource
 		time = new Time(timeID, l_start, l_stop, false, now, task, comment);
 	}
 
-	@AfterClass
+	@AfterAll
 	public static void afterClass()
 	{
 		emf.close();
 	}
 
-	@Before
+	@BeforeEach
 	public void setUp()
 	{
 	}
 
-	@After
+	@AfterEach
 	public void tearDown()
 	{
 		EntityManager em = emf.createEntityManager();
@@ -121,9 +123,9 @@ public class TestTimesSyncResource
 		
 		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		List<Time> resultingTimes = resource.request("application/json").get(returnType);
-		Assert.assertEquals(resultingTimes.size(), 1);
+		Assertions.assertEquals(resultingTimes.size(), 1);
 		Time resultingTime = resultingTimes.get(0);
-		Assert.assertTrue(resultingTime.equals(time));
+		Assertions.assertTrue(resultingTime.equals(time));
 	}
 
 	@Test
@@ -136,11 +138,11 @@ public class TestTimesSyncResource
 		try
 		{
 			resource.request("application/json").get(returnType);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -155,9 +157,9 @@ public class TestTimesSyncResource
 		
 		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		List<Time> resultingTimes = resource.request("application/json").put(Entity.json(timesToSend), returnType);
-		Assert.assertEquals("Number of times returned", 1, resultingTimes.size());
+		Assertions.assertEquals(1, resultingTimes.size(), "Number of times returned");
 		Time resultingTime = resultingTimes.get(0);
-		Assert.assertTrue(resultingTime.equals(newTime));
+		Assertions.assertTrue(resultingTime.equals(newTime));
 	}
 
 	@Test
@@ -172,13 +174,13 @@ public class TestTimesSyncResource
 		
 		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		List<Time> resultingTimes = resource.request("application/json").put(Entity.json(timesToSend), returnType);
-		Assert.assertEquals("Number of times returned", 0, resultingTimes.size());
+		Assertions.assertEquals(0, resultingTimes.size(), "Number of times returned");
 
 		resource = resources.getJerseyTest().target("/sync/times/testman/100").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		
 		resource.register(HttpAuthenticationFeature.basic(TESTMAN_ID, "password"));
 		resultingTimes = resource.request("application/json").put(Entity.json(timesToSend), returnType);
-		Assert.assertEquals("Number of times returned", 1, resultingTimes.size());
+		Assertions.assertEquals(1, resultingTimes.size(), "Number of times returned");
 
 	}
 
@@ -195,11 +197,11 @@ public class TestTimesSyncResource
 		try
 		{
 			resource.request("application/json").put(Entity.json(timesToSend), returnType);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -216,11 +218,11 @@ public class TestTimesSyncResource
 		try
 		{
 			resource.request("application/json").put(Entity.json(timesToSend), returnType);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -241,11 +243,11 @@ public class TestTimesSyncResource
 		try
 		{
 			resource.request("application/json").put(Entity.json(timesToSend), returnType);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(401, ((WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 

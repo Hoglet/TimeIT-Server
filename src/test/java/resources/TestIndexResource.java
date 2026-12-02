@@ -1,7 +1,7 @@
 package resources;
 
-import io.dropwizard.testing.junit.ResourceTestRule;
-import io.dropwizard.views.ViewMessageBodyWriter;
+import io.dropwizard.testing.junit5.ResourceExtension;
+import io.dropwizard.views.common.ViewMessageBodyWriter;
 
 import java.util.UUID;
 import javax.persistence.EntityManagerFactory;
@@ -9,11 +9,12 @@ import javax.persistence.Persistence;
 import javax.servlet.http.HttpSession;
 import javax.ws.rs.core.HttpHeaders;
 
-import org.junit.AfterClass;
-import org.junit.Assert;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 import org.mockito.Mockito;
 
 import se.solit.timeit.application.MyAuthenticator;
@@ -30,14 +31,15 @@ import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.client.WebTarget;
 import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
 
+@ExtendWith(DropwizardExtensionsSupport.class)
 public class TestIndexResource
 {
 	private static EntityManagerFactory     emf             = Persistence.createEntityManagerFactory("test");
 	private static org.glassfish.hk2.utilities.Binder myAuthenticator = new TestAuthInjectableProvider.Binder(new MyAuthenticator(emf));
 	private final static HttpSession        mockSession	= Mockito.mock(HttpSession.class);
 
-	@ClassRule
-	public static final ResourceTestRule  resources = ResourceTestRule.builder()
+
+	public static final ResourceExtension  resources = ResourceExtension.builder()
 	                                                                  .addResource(new IndexResource(emf))
 	                                                                  .addProvider(new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
 	                                                                  .addProvider(new TestHttpServletRequestBinder())
@@ -50,7 +52,7 @@ public class TestIndexResource
 	
 	
 	
-	@BeforeClass
+	@BeforeAll
 	public static void beforeClass()
 	{
 		UserDAO userDAO = new UserDAO(emf);
@@ -61,7 +63,7 @@ public class TestIndexResource
 		taskDAO.add(task);
 	}
 
-	@AfterClass
+	@AfterAll
 	public static void afterClass()
 	{
 		UserDAO userDAO = new UserDAO(emf);
@@ -77,7 +79,7 @@ public class TestIndexResource
 		WebTarget resource = resources.getJerseyTest().target("/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		resource.register(HttpAuthenticationFeature.basic("admin", "password"));
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("admin stuff"));
+		Assertions.assertTrue(actual.contains("admin stuff"));
 	}
 
 	@Test
@@ -86,7 +88,7 @@ public class TestIndexResource
 		Client client = resources.client();
 		WebTarget resource = resources.getJerseyTest().target("/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("<H1>TimeIT server</H1>"));
+		Assertions.assertTrue(actual.contains("<H1>TimeIT server</H1>"));
 	}
 
 	@Test
@@ -98,11 +100,11 @@ public class TestIndexResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (Exception e)
 		{
-			Assert.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
+			Assertions.assertTrue(e instanceof javax.ws.rs.WebApplicationException);
 		}
 	}
 

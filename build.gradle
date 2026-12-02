@@ -21,7 +21,7 @@ java
 version='1.0'
 project.ext
 {
-	dropwizardVersion = '2.1.12'
+	dropwizardVersion = '3.0.17'
 	h2Version         = '1.4+'
 	postgresversion   = '9.4+'
 	mariadbversion    = '1.1.8'
@@ -54,6 +54,7 @@ sourceSets
 
 test
 {
+	useJUnitPlatform()
         testLogging
         {
                 // Show that tests are run in the command-line output
@@ -73,23 +74,26 @@ dependencies
 	implementation( "io.dropwizard:dropwizard-views-freemarker:$dropwizardVersion" )
 	implementation( "io.dropwizard:dropwizard-jackson:$dropwizardVersion" )
 	implementation( "io.dropwizard:dropwizard-testing:$dropwizardVersion" )
-	testImplementation( "org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-grizzly2:2.41" )
+	testImplementation( "org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-grizzly2:2.47" )
 	testImplementation( "junit:junit:4.13.2" )
+	testImplementation( "org.junit.jupiter:junit-jupiter:5.14.2" )
+	testImplementation( "org.junit.vintage:junit-vintage-engine:5.14.2" )
+	testRuntimeOnly( "org.junit.platform:junit-platform-launcher:1.14.2" )
 	testImplementation( "org.mockito:mockito-core:5.25.0" )
 	implementation( "javax.mail:mail:1.4.7" )
+	implementation( "com.google.code.findbugs:jsr305:3.0.2" )
 	implementation( "com.h2database:h2:$h2Version" )
 	implementation( "org.postgresql:postgresql:$postgresversion" )
 	//compile group: 'org.mariadb.jdbc', name: 'mariadb-java-client', version: mariadbversion
 	//compile group: 'com.sun.jna', name: 'jna', version: jnaversion
 	implementation( "org.eclipse.persistence:eclipselink:2.5.1" )
 	implementation( "commons-lang:commons-lang:2.6" )
-	implementation( "javax.xml.bind:jaxb-api:2.2.12" )
-	implementation( "javax.inject:javax.inject:1" )
 }
 
 shadowJar
 {
     mergeServiceFiles()
+    duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.INCLUDE
 	exclude 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/*.SF'
     archiveBaseName = 'TimeIT-Server'
     archiveClassifier = 'beta'

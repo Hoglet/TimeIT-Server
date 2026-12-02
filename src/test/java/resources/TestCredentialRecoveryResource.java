@@ -1,7 +1,7 @@
 package resources;
 
-import io.dropwizard.testing.junit.ResourceTestRule;
-import io.dropwizard.views.ViewMessageBodyWriter;
+import io.dropwizard.testing.junit5.ResourceExtension;
+import io.dropwizard.views.common.ViewMessageBodyWriter;
 
 import java.sql.SQLException;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,12 +15,13 @@ import javax.persistence.Query;
 import javax.servlet.http.HttpSession;
 import javax.ws.rs.core.HttpHeaders;
 
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Assert;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 import org.mockito.Mockito;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
@@ -41,6 +42,7 @@ import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.client.WebTarget;
 import javax.ws.rs.core.Form;
 
+@ExtendWith(DropwizardExtensionsSupport.class)
 public class TestCredentialRecoveryResource
 {
 
@@ -49,8 +51,8 @@ public class TestCredentialRecoveryResource
 	private final static HttpSession		mockSession	= Mockito.mock(HttpSession.class);
 	private static MockMailer				mockMailer	= new MockMailer();
 
-	@ClassRule
-	public static final ResourceTestRule	resources	= ResourceTestRule
+
+	public static final ResourceExtension	resources	= ResourceExtension
 																.builder()
 																.addResource(
 																		new CredentialRecoveryResource(emf, mockMailer))
@@ -82,7 +84,7 @@ public class TestCredentialRecoveryResource
 	final ConcurrentHashMap<String, Object> attributes = new ConcurrentHashMap<String, Object>();     
 
 
-	@BeforeClass
+	@BeforeAll
 	public static void beforeClass() throws SQLException, AddressException
 	{
 		loginKeyDAO = new LoginKeyDAO(emf);
@@ -90,7 +92,7 @@ public class TestCredentialRecoveryResource
 		userDAO.add(user);
 	}
 
-	@After
+	@AfterEach
 	public void After()
 	{
 		EntityManager em = emf.createEntityManager();
@@ -108,7 +110,7 @@ public class TestCredentialRecoveryResource
 
 	}
 
-	@AfterClass
+	@AfterAll
 	public static void afterClass()
 	{
 		emf.close();
@@ -120,8 +122,8 @@ public class TestCredentialRecoveryResource
 		Client client = resources.client();
 		WebTarget resource = resources.getJerseyTest().target("/recover/").property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("<H1>Recovering password</H1>"));
-		Assert.assertTrue(actual.contains("<form method=\"POST\" action='/recover'"));
+		Assertions.assertTrue(actual.contains("<H1>Recovering password</H1>"));
+		Assertions.assertTrue(actual.contains("<form method=\"POST\" action='/recover'"));
 	}
 
 	@Test
@@ -138,14 +140,14 @@ public class TestCredentialRecoveryResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 
 		Email capturedEmail = mockMailer.getEmail();
 		EntityManager em = emf.createEntityManager();
 		Query query = em.createQuery("SELECT l FROM LoginKey l");
 		LoginKey result = (LoginKey) query.getSingleResult();
-		Assert.assertTrue(capturedEmail.message.contains("/recover/" + result.getId().toString()));
+		Assertions.assertTrue(capturedEmail.message.contains("/recover/" + result.getId().toString()));
 	}
 
 	@Test
@@ -190,9 +192,9 @@ public class TestCredentialRecoveryResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
-		Assert.assertEquals("No user connected to wrong@address.org", mockSession.getAttribute("message"));
+		Assertions.assertEquals("No user connected to wrong@address.org", mockSession.getAttribute("message"));
 	}
 
 	@Test
@@ -203,8 +205,8 @@ public class TestCredentialRecoveryResource
 		loginKeyDAO.add(loginKey);
 		WebTarget resource = resources.getJerseyTest().target("/recover/" + loginKey.getId()).property(org.glassfish.jersey.client.ClientProperties.FOLLOW_REDIRECTS, java.lang.Boolean.FALSE);
 		String actual = resource.request("text/html").get(String.class);
-		Assert.assertTrue(actual.contains("<h2>New password</h2>"));
-		Assert.assertTrue(actual.contains("form method=\"POST\" action='/recover/" + loginKey.getId()));
+		Assertions.assertTrue(actual.contains("<h2>New password</h2>"));
+		Assertions.assertTrue(actual.contains("form method=\"POST\" action='/recover/" + loginKey.getId()));
 	}
 
 	@Test
@@ -216,11 +218,11 @@ public class TestCredentialRecoveryResource
 		try
 		{
 			resource.request("text/html").get(String.class);
-			Assert.fail("Should have thrown exception");
+			Assertions.fail("Should have thrown exception");
 		}
 		catch (WebApplicationException e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 	}
 
@@ -241,10 +243,10 @@ public class TestCredentialRecoveryResource
 		}
 		catch (Exception e)
 		{
-			Assert.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
+			Assertions.assertEquals(303, ((javax.ws.rs.WebApplicationException) e).getResponse().getStatus());
 		}
 		User daUser = userDAO.getUser(user.getUsername());
-		Assert.assertEquals(Crypto.encrypt(password), daUser.getPassword());
+		Assertions.assertEquals(Crypto.encrypt(password), daUser.getPassword());
 
 	}
 
