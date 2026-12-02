@@ -4,13 +4,13 @@ import io.dropwizard.auth.AuthenticationException;
 import io.dropwizard.auth.Authenticator;
 import io.dropwizard.auth.basic.BasicCredentials;
 
+import java.util.Optional;
+
 import javax.persistence.EntityManagerFactory;
 
 import se.solit.timeit.dao.UserDAO;
 import se.solit.timeit.entities.User;
 import se.solit.timeit.utilities.Crypto;
-
-import com.google.common.base.Optional;
 
 public class MyAuthenticator implements Authenticator<BasicCredentials, User>
 {
@@ -31,6 +31,6 @@ public class MyAuthenticator implements Authenticator<BasicCredentials, User>
 		{
 			return Optional.of(user);
 		}
-		return Optional.absent();
+		return Optional.empty();
 	}
 }

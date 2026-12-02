@@ -2,7 +2,6 @@ package resources;
 
 import io.dropwizard.testing.junit.ResourceTestRule;
 import io.dropwizard.views.ViewMessageBodyWriter;
-import io.dropwizard.views.freemarker.FreemarkerViewRenderer;
 
 import java.time.Instant;
 import java.util.List;
@@ -55,7 +54,7 @@ public class TestTaskResource
 	                                                                     .addResource( new TaskResource(emf))
 	                                                                     .addProvider( new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
 	                                                                     .addProvider( new ViewMessageBodyWriter(
-	                                                                                         new MetricRegistry(), ImmutableList.of(new FreemarkerViewRenderer())))
+	                                                                                         new MetricRegistry(), ImmutableList.of(new se.solit.timeit.views.NoAutoEscapeFreemarkerViewRenderer())))
 	                                                                     .addProvider(
 	                                                                                  new ContextInjectableProvider<HttpHeaders>(
 	                                                                                         HttpHeaders.class, null))

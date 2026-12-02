@@ -15,7 +15,7 @@ import se.solit.timeit.application.MyAuthenticator;
 import se.solit.timeit.dao.UserDAO;
 import se.solit.timeit.entities.User;
 
-import com.google.common.base.Optional;
+import java.util.Optional;
 
 public class TestMyAuthenticator
 {
@@ -53,7 +53,7 @@ public class TestMyAuthenticator
 	{
 		MyAuthenticator authenticator = new MyAuthenticator(emf);
 		BasicCredentials credentials = new BasicCredentials("tester", "pword");
-		Assert.assertEquals(Optional.absent(), authenticator.authenticate(credentials));
+		Assert.assertEquals(Optional.empty(), authenticator.authenticate(credentials));
 	}
 
 	@Test
@@ -61,7 +61,7 @@ public class TestMyAuthenticator
 	{
 		MyAuthenticator authenticator = new MyAuthenticator(emf);
 		BasicCredentials credentials = new BasicCredentials("agda", "password");
-		Assert.assertEquals(Optional.absent(), authenticator.authenticate(credentials));
+		Assert.assertEquals(Optional.empty(), authenticator.authenticate(credentials));
 	}
 
 }

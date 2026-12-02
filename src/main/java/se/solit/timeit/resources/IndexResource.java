@@ -5,6 +5,7 @@ import io.dropwizard.jersey.sessions.Session;
 import io.dropwizard.views.View;
 
 import java.net.URISyntaxException;
+import java.util.Optional;
 
 import javax.persistence.EntityManagerFactory;
 import javax.servlet.http.HttpSession;
@@ -31,16 +32,16 @@ public class IndexResource extends BaseResource
 
 	@GET
 	@Produces("text/html;charset=UTF-8")
-	public View landingPage(@Auth(required = false) User user, @Context UriInfo context,
+	public View landingPage(@Auth Optional<User> user, @Context UriInfo context,
 			@Session HttpSession session)
 	{
-		if (user == null)
+		if (!user.isPresent())
 		{
 			return new LandingView(context, session);
 		}
 		else
 		{
-			return new IndexView(user, emf, context, session);
+			return new IndexView(user.get(), emf, context, session);
 		}
 	}
 

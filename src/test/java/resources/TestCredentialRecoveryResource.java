@@ -2,7 +2,6 @@ package resources;
 
 import io.dropwizard.testing.junit.ResourceTestRule;
 import io.dropwizard.views.ViewMessageBodyWriter;
-import io.dropwizard.views.freemarker.FreemarkerViewRenderer;
 
 import java.sql.SQLException;
 import java.util.concurrent.ConcurrentHashMap;
@@ -66,7 +65,7 @@ public class TestCredentialRecoveryResource
 																	})
 																.addProvider(
 																		new ViewMessageBodyWriter(
-																				new MetricRegistry(), ImmutableList.of(new FreemarkerViewRenderer())))
+																				new MetricRegistry(), ImmutableList.of(new se.solit.timeit.views.NoAutoEscapeFreemarkerViewRenderer())))
 																.setTestContainerFactory(new org.glassfish.jersey.test.grizzly.GrizzlyTestContainerFactory()).build();
 
 	static String							mailaddress	= "mepa@mail.org";

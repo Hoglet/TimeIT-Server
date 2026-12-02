@@ -5,8 +5,11 @@ import io.dropwizard.auth.AuthenticationException;
 import io.dropwizard.auth.Authenticator;
 import io.dropwizard.auth.basic.BasicCredentials;
 
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Optional;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -30,6 +33,9 @@ import se.solit.timeit.entities.User;
 /**
  * Jersey 2 test provider implementing {@code @Auth} with HTTP basic auth,
  * reading credentials from the {@link ContainerRequest}.
+ *
+ * <p>Dropwizard 1.x semantics: {@code @Auth User} is required,
+ * {@code @Auth Optional<User>} is optional.
  */
 public class TestAuthInjectableProvider extends AbstractValueFactoryProvider
 {
@@ -51,11 +57,17 @@ public class TestAuthInjectableProvider extends AbstractValueFactoryProvider
 		{
 			return null;
 		}
-		if (!User.class.isAssignableFrom(parameter.getRawType()))
+		final boolean optional = parameter.getRawType() == Optional.class;
+		Class<?> targetType = parameter.getRawType();
+		if (optional)
+		{
+			targetType = extractOptionalType(parameter.getType());
+		}
+		if (!User.class.isAssignableFrom(targetType))
 		{
 			return null;
 		}
-		final boolean required = auth.required();
+		final boolean required = !optional;
 		return new Factory<Object>()
 		{
 			@Override
@@ -79,13 +91,17 @@ public class TestAuthInjectableProvider extends AbstractValueFactoryProvider
 						{
 							BasicCredentials credentials = new BasicCredentials(decoded.substring(0, idx),
 									decoded.substring(idx + 1));
-							principal = authenticator.authenticate(credentials).orNull();
+							principal = authenticator.authenticate(credentials).orElse(null);
 						}
 					}
 					catch (AuthenticationException | IllegalArgumentException e)
 					{
 						principal = null;
 					}
+				}
+				if (optional)
+				{
+					return Optional.ofNullable(principal);
 				}
 				if (principal == null && required)
 				{
@@ -100,6 +116,19 @@ public class TestAuthInjectableProvider extends AbstractValueFactoryProvider
 				/* nothing */
 			}
 		};
+	}
+
+	private static Class<?> extractOptionalType(Type type)
+	{
+		if (type instanceof ParameterizedType)
+		{
+			Type[] args = ((ParameterizedType) type).getActualTypeArguments();
+			if (args.length == 1 && args[0] instanceof Class)
+			{
+				return (Class<?>) args[0];
+			}
+		}
+		return Object.class;
 	}
 
 	public static class Binder extends AbstractBinder

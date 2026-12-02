@@ -17,7 +17,7 @@ import se.solit.timeit.utilities.Crypto;
 @Entity
 @Table(name = "users")
 @Immutable
-public class User
+public class User implements java.security.Principal
 {
 	@Id
 	@Column(nullable = false, name = "username")
@@ -165,6 +165,7 @@ public class User
 		return new User(username, name, password, email, roles);
 	}
 
+	@Override
 	public final String getName()
 	{
 		return name;

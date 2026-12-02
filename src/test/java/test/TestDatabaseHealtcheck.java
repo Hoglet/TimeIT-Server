@@ -51,7 +51,10 @@ public class TestDatabaseHealtcheck
 	public final void testCheck_noDataInDatabase() throws Exception
 	{
 		DatabaseHealthCheck hc = new DatabaseHealthCheck(emf);
-		Assert.assertEquals(Result.unhealthy("No roles in database"), hc.check());
+		// io.dropwizard.metrics 4.x Result includes a timestamp in equals; assert on health + message
+		Result result = hc.check();
+		Assert.assertFalse(result.isHealthy());
+		Assert.assertEquals("No roles in database", result.getMessage());
 	}
 
 	@Test
@@ -60,6 +63,7 @@ public class TestDatabaseHealtcheck
 		RoleDAO roleDao = new RoleDAO(emf);
 		roleDao.add(new Role("Admin"));
 		DatabaseHealthCheck hc = new DatabaseHealthCheck(emf);
-		Assert.assertEquals(Result.healthy(), hc.check());
+		// io.dropwizard.metrics 4.x Result includes a timestamp in equals; assert on health, not object equality
+		Assert.assertTrue(hc.check().isHealthy());
 	}
 }

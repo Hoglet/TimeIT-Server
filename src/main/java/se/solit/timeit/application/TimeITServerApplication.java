@@ -2,13 +2,17 @@ package se.solit.timeit.application;
 
 import io.dropwizard.Application;
 import io.dropwizard.assets.AssetsBundle;
-import io.dropwizard.auth.AuthFactory;
-import io.dropwizard.auth.basic.BasicAuthFactory;
+import io.dropwizard.auth.AuthDynamicFeature;
+import io.dropwizard.auth.AuthValueFactoryProvider;
+import io.dropwizard.auth.PermitAllAuthorizer;
+import io.dropwizard.auth.basic.BasicCredentialAuthFilter;
 import io.dropwizard.jersey.sessions.SessionFactoryProvider;
 import io.dropwizard.setup.Bootstrap;
 import io.dropwizard.setup.Environment;
 import io.dropwizard.views.ViewBundle;
+import io.dropwizard.views.ViewRenderer;
 
+import java.util.Collections;
 import java.util.EnumSet;
 
 import javax.mail.internet.AddressException;
@@ -20,6 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import se.solit.timeit.entities.User;
+import se.solit.timeit.views.NoAutoEscapeFreemarkerViewRenderer;
 import se.solit.timeit.resources.CredentialRecoveryResource;
 import se.solit.timeit.resources.IndexResource;
 import se.solit.timeit.resources.ReportResource;
@@ -47,7 +52,8 @@ public class TimeITServerApplication extends Application<TimeITConfiguration>
 	@Override
 	public void initialize(Bootstrap<TimeITConfiguration> bootstrap)
 	{
-		bootstrap.addBundle(new ViewBundle());
+		bootstrap.addBundle(new ViewBundle<TimeITConfiguration>(
+				Collections.<ViewRenderer>singletonList(new NoAutoEscapeFreemarkerViewRenderer())));
 		bootstrap.addBundle(new AssetsBundle("/assets", "/assets"));
 
 	}
@@ -77,8 +83,10 @@ public class TimeITServerApplication extends Application<TimeITConfiguration>
 		environment.jersey().register(new TasksSyncResource(emf));
 		environment.jersey().register(new TimesSyncResource(emf));
 		environment.jersey().register(new UserResource(emf));
-		environment.jersey().register(
-				AuthFactory.binder(new BasicAuthFactory<User>(new MyAuthenticator(emf), "TimeIT auth", User.class)));
+		environment.jersey().register(new AuthDynamicFeature(new BasicCredentialAuthFilter.Builder<User>()
+				.setAuthenticator(new MyAuthenticator(emf)).setAuthorizer(new PermitAllAuthorizer<User>())
+				.setRealm("TimeIT auth").buildAuthFilter()));
+		environment.jersey().register(new AuthValueFactoryProvider.Binder<User>(User.class));
 		environment.jersey().register(new ReportResource(emf));
 		environment.servlets().addFilter("CacheControl", new CacheControlFilter())
 				.addMappingForUrlPatterns(EnumSet.allOf(DispatcherType.class), true, "*.css");
