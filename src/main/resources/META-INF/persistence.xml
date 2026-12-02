@@ -26,6 +26,7 @@
 			
 			<property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver" />
 			<property name="jakarta.persistence.jdbc.url" value="jdbc:h2:mem:test2" />
+			<property name="eclipselink.target-database" value="se.solit.timeit.application.H2DatabasePlatform" />
 			<property name="jakarta.persistence.schema-generation.database.action"
 				value="drop-and-create" />
 				

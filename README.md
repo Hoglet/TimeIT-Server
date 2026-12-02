@@ -44,3 +44,17 @@ To generate a project for eclipse you can then run:
 ## Known problems
 * No multi language support. Only English available
 * One timezone, the servers timezone.
+
+## Upgrading H2
+TimeIT Server uses H2 2.x. H2 2.x cannot open database files created by
+older H2 1.4.x releases. Before upgrading an existing installation, export
+the old database to a SQL script with the previous H2 version and re-import
+it into a fresh database:
+
+1. With the old (1.4.x) H2 jar, while the server is stopped:
+   `java -cp h2-1.4.200.jar org.h2.tools.Shell -url "jdbc:h2:~/.timeit_database" -sql "SCRIPT TO 'backup.sql'"`
+2. Move the old `*.mv.db` file aside.
+3. With H2 2.x:
+   `java -cp h2-<version>.jar org.h2.tools.Shell -url "jdbc:h2:~/.timeit_database" -sql "RUNSCRIPT FROM 'backup.sql'"`
+
+No such migration is needed for PostgreSQL/MariaDB backends or fresh installs.

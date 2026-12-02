@@ -18,14 +18,14 @@ java
 	}
 }
 
-version='1.0'
+version = '1.0'
 project.ext
 {
 	dropwizardVersion = '5.0.2'
-	h2Version         = '1.4+'
-	postgresversion   = '9.4+'
-	mariadbversion    = '1.1.8'
-	jnaversion        = '3.0.9'
+	h2Version = '2.5+'
+	postgresversion = '9.4+'
+	mariadbversion = '1.1.8'
+	jnaversion = '3.0.9'
 }
 
 application
@@ -55,49 +55,49 @@ sourceSets
 test
 {
 	useJUnitPlatform()
-        testLogging
-        {
-                // Show that tests are run in the command-line output
-                events 'started', 'passed'
-                exceptionFormat = 'full'
-        }
+	testLogging
+	{
+		// Show that tests are run in the command-line output
+		events 'started', 'passed'
+		exceptionFormat = 'full'
+	}
 //      reportsDir = layout.buildDirectory.dir("junit")
 }
 
 
 dependencies
 {
-	implementation( "io.dropwizard:dropwizard-core:$dropwizardVersion" )
-	implementation( "io.dropwizard:dropwizard-auth:$dropwizardVersion" )
-	implementation( "io.dropwizard:dropwizard-assets:$dropwizardVersion" )
-	implementation( "io.dropwizard:dropwizard-views:$dropwizardVersion" )
-	implementation( "io.dropwizard:dropwizard-views-freemarker:$dropwizardVersion" )
-	implementation( "io.dropwizard:dropwizard-jackson:$dropwizardVersion" )
-	implementation( "io.dropwizard:dropwizard-testing:$dropwizardVersion" )
-	testImplementation( "org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-grizzly2:3.1.11" )
-	testImplementation( "junit:junit:4.13.2" )
-	testImplementation( "org.junit.jupiter:junit-jupiter:5.14.2" )
-	testImplementation( "org.junit.vintage:junit-vintage-engine:5.14.2" )
-	testRuntimeOnly( "org.junit.platform:junit-platform-launcher:1.14.2" )
-	testImplementation( "org.mockito:mockito-core:5.25.0" )
-	implementation( "javax.mail:mail:1.4.7" )
-	implementation( "com.google.code.findbugs:jsr305:3.0.2" )
-	implementation( "com.h2database:h2:$h2Version" )
-	implementation( "org.postgresql:postgresql:$postgresversion" )
+	implementation("io.dropwizard:dropwizard-core:$dropwizardVersion")
+	implementation("io.dropwizard:dropwizard-auth:$dropwizardVersion")
+	implementation("io.dropwizard:dropwizard-assets:$dropwizardVersion")
+	implementation("io.dropwizard:dropwizard-views:$dropwizardVersion")
+	implementation("io.dropwizard:dropwizard-views-freemarker:$dropwizardVersion")
+	implementation("io.dropwizard:dropwizard-jackson:$dropwizardVersion")
+	implementation("io.dropwizard:dropwizard-testing:$dropwizardVersion")
+	testImplementation("org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-grizzly2:3.1.11")
+	testImplementation("junit:junit:4.13.2")
+	testImplementation("org.junit.jupiter:junit-jupiter:5.14.2")
+	testImplementation("org.junit.vintage:junit-vintage-engine:5.14.2")
+	testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.14.2")
+	testImplementation("org.mockito:mockito-core:5.25.0")
+	implementation("javax.mail:mail:1.4.7")
+	implementation("com.google.code.findbugs:jsr305:3.0.2")
+	implementation("com.h2database:h2:$h2Version")
+	implementation("org.postgresql:postgresql:$postgresversion")
 	//compile group: 'org.mariadb.jdbc', name: 'mariadb-java-client', version: mariadbversion
 	//compile group: 'com.sun.jna', name: 'jna', version: jnaversion
-	implementation( "org.eclipse.persistence:eclipselink:4.0.10" )
-	implementation( "commons-lang:commons-lang:2.6" )
+	implementation("org.eclipse.persistence:eclipselink:4.0.10")
+	implementation("commons-lang:commons-lang:2.6")
 }
 
 shadowJar
 {
-    mergeServiceFiles()
-    duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.INCLUDE
+	mergeServiceFiles()
+	duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.INCLUDE
 	exclude 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/*.SF'
-    archiveBaseName = 'TimeIT-Server'
-    archiveClassifier = 'beta'
-    version =  version
+	archiveBaseName = 'TimeIT-Server'
+	archiveClassifier = 'beta'
+	version = version
 }
 
 jar
@@ -109,5 +109,5 @@ jar
 }
 run
 {
-	args 'server','./src/main/config/template-config.yml'
+	args 'server', './src/main/config/template-config.yml'
 }

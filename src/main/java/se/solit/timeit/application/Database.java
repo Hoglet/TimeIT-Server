@@ -32,11 +32,23 @@ public class Database
 		props.put("jakarta.persistence.jdbc.password", conf.getPassword());
 		props.put("jakarta.persistence.jdbc.driver", conf.getDriverClass());
 		props.put("jakarta.persistence.schema-generation.database.action", "create");
+		if (isH2(conf))
+		{
+			props.put("eclipselink.target-database", H2DatabasePlatform.class.getName());
+		}
 		EntityManagerFactory emf = Persistence.createEntityManagerFactory("Default", props);
 		populateTables(emf);
 		cleanData(emf);
 		updateDatabase(emf);
 		return emf;
+	}
+
+	private static boolean isH2(DatabaseConfiguration conf)
+	{
+		String driverClass = conf.getDriverClass();
+		String url = conf.getUrl();
+		return (driverClass != null && driverClass.equals("org.h2.Driver"))
+			|| (url != null && url.startsWith("jdbc:h2"));
 	}
 
 	private void updateDatabase(EntityManagerFactory emf)
