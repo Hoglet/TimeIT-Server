@@ -32,32 +32,21 @@ public class LoginKeyDAO
 
 	public void add(LoginKey loginKey)
 	{
-		EntityManager em = emf.createEntityManager();
-		try
+		try (EntityManager em = emf.createEntityManager())
 		{
 			em.getTransaction().begin();
 			em.persist(loginKey);
 			em.getTransaction().commit();
 		}
-		finally
-		{
-			em.close();
-		}
-
 	}
 
 	public void delete(LoginKey loginKey)
 	{
-		EntityManager em = emf.createEntityManager();
-		try
+		try(EntityManager em = emf.createEntityManager())
 		{
 			em.getTransaction().begin();
 			em.remove(em.getReference(LoginKey.class, loginKey.getId().toString()));
 			em.getTransaction().commit();
-		}
-		finally
-		{
-			em.close();
 		}
 	}
 

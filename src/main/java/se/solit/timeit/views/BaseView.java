@@ -1,31 +1,28 @@
 package se.solit.timeit.views;
 
 import io.dropwizard.views.common.View;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.core.UriInfo;
+import se.solit.timeit.entities.Role;
+import se.solit.timeit.entities.User;
 
+import java.nio.charset.StandardCharsets;
 import java.time.ZonedDateTime;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 
-import jakarta.servlet.http.HttpSession;
-
-import se.solit.timeit.entities.Role;
-import se.solit.timeit.entities.User;
-
-import java.nio.charset.StandardCharsets;
-import jakarta.ws.rs.core.UriInfo;
-
 public class BaseView extends View
 {
 
-	protected final User				user;
+	protected final User user;
 
-	List<SimpleEntry<String, String>>	list;
+	final List<SimpleEntry<String, String>> list;
 
-	private String						currentPath	= "/";
+	private String currentPath = "/";
 
-	private String						message;
+	private String message;
 
 	public BaseView(String template, User user, UriInfo context, HttpSession session)
 	{
@@ -52,16 +49,16 @@ public class BaseView extends View
 		{
 			currentPath = context.getPath();
 		}
-		list = new ArrayList<SimpleEntry<String, String>>();
+		list = new ArrayList<>();
 		if (user != null && user.hasRole(Role.ADMIN))
 		{
-			list.add(new SimpleEntry<String, String>("user/", "admin"));
+			list.add(new SimpleEntry<>("user/", "admin"));
 		}
 		else
 		{
-			list.add(new SimpleEntry<String, String>("user/", "user"));
+			list.add(new SimpleEntry<>("user/", "user"));
 		}
-		list.add(new SimpleEntry<String, String>("report/", "report"));
+		list.add(new SimpleEntry<>("report/", "report"));
 	}
 
 	public User getCurrentUser()
@@ -71,7 +68,7 @@ public class BaseView extends View
 
 	public String getReportLink()
 	{
-		ZonedDateTime now = ZonedDateTime.now();
+		ZonedDateTime now           = ZonedDateTime.now();
 		StringBuilder stringBuilder = new StringBuilder();
 		stringBuilder.append("<a class=\"");
 		stringBuilder.append(getClasses("report"));

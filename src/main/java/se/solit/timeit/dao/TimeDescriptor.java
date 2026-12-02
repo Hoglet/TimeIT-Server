@@ -1,28 +1,26 @@
 package se.solit.timeit.dao;
 
-import java.time.Duration;
-
 import org.apache.commons.lang.StringUtils;
-
 import se.solit.timeit.entities.Task;
+
+import java.time.Duration;
 
 public class TimeDescriptor
 {
 
-	private static final int    ALMOSTMINUTE = 59999;
-	private Duration            duration;
-	private final Task          task;
-	private Duration            durationWithChildren;
-	private final int           numberOfAncestors;
-	private final String        indentString;
+	private static final int      ALMOSTMINUTE = 59999;
+	private              Duration duration;
+	private final        Task     task;
+	private              Duration durationWithChildren;
+	private final        String   indentString;
 
 	public TimeDescriptor(Task task, Duration duration, Duration durationWithChildren)
 	{
-		this.task = task;
-		this.duration = duration;
+		this.task                 = task;
+		this.duration             = duration;
 		this.durationWithChildren = durationWithChildren;
 
-		this.numberOfAncestors = calculateNumberOfAncestors(task);
+		var numberOfAncestors = calculateNumberOfAncestors(task);
 		this.indentString = StringUtils.repeat("&nbsp;&nbsp;&nbsp;", numberOfAncestors);
 	}
 
@@ -51,7 +49,7 @@ public class TimeDescriptor
 		String result = "";
 		if (duration.compareTo(Duration.ofMillis(ALMOSTMINUTE)) > 0)
 		{
-			long hours = duration.getSeconds() / 3600;
+			long hours   = duration.getSeconds() / 3600;
 			long minutes = duration.minusHours(hours).getSeconds() / 60;
 
 			result = String.format("%02d:%02d", hours, minutes);
@@ -71,7 +69,7 @@ public class TimeDescriptor
 
 	public String getDurationWithChildrenStringAlways()
 	{
-		long hours = durationWithChildren.getSeconds() / 3600;
+		long hours   = durationWithChildren.getSeconds() / 3600;
 		long minutes = durationWithChildren.minusHours(hours).getSeconds() / 60;
 
 		return String.format("%02d:%02d", hours, minutes);

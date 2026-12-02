@@ -1,47 +1,36 @@
 package se.solit.timeit.application;
 
-import io.dropwizard.core.Application;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.dropwizard.assets.AssetsBundle;
 import io.dropwizard.auth.AuthDynamicFeature;
 import io.dropwizard.auth.AuthValueFactoryProvider;
 import io.dropwizard.auth.PermitAllAuthorizer;
 import io.dropwizard.auth.basic.BasicCredentialAuthFilter;
-import io.dropwizard.jersey.sessions.SessionFactoryProvider;
+import io.dropwizard.core.Application;
 import io.dropwizard.core.setup.Bootstrap;
 import io.dropwizard.core.setup.Environment;
+import io.dropwizard.jersey.sessions.SessionFactoryProvider;
 import io.dropwizard.views.common.ViewBundle;
 import io.dropwizard.views.common.ViewRenderer;
-
-import java.util.Collections;
-import java.util.EnumSet;
-
-import javax.mail.internet.AddressException;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.servlet.DispatcherType;
-
 import org.eclipse.jetty.ee10.servlet.SessionHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import se.solit.timeit.entities.User;
-import se.solit.timeit.views.NoAutoEscapeFreemarkerViewRenderer;
-import se.solit.timeit.resources.CredentialRecoveryResource;
-import se.solit.timeit.resources.IndexResource;
-import se.solit.timeit.resources.ReportResource;
-import se.solit.timeit.resources.TaskResource;
-import se.solit.timeit.resources.TasksSyncResource;
-import se.solit.timeit.resources.TimeResource;
-import se.solit.timeit.resources.TimesSyncResource;
-import se.solit.timeit.resources.UserResource;
+import se.solit.timeit.resources.*;
 import se.solit.timeit.utilities.Mailer;
+import se.solit.timeit.views.NoAutoEscapeFreemarkerViewRenderer;
 
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import javax.mail.internet.AddressException;
+import java.util.Collections;
+import java.util.EnumSet;
 
 public class TimeITServerApplication extends Application<TimeITConfiguration>
 {
 
-	private static String[]		args	= { "server", "./src/main/config/template-config.yml" };
-	private static final Logger	LOGGER	= LoggerFactory.getLogger(TimeITServerApplication.class);
+	private static       String[] args   = {"server", "./src/main/config/template-config.yml"};
+	private static final Logger   LOGGER = LoggerFactory.getLogger(TimeITServerApplication.class);
 
 	@Override
 	public String getName()
@@ -52,7 +41,7 @@ public class TimeITServerApplication extends Application<TimeITConfiguration>
 	@Override
 	public void initialize(Bootstrap<TimeITConfiguration> bootstrap)
 	{
-		bootstrap.addBundle(new ViewBundle<TimeITConfiguration>(
+		bootstrap.addBundle(new ViewBundle<>(
 				Collections.<ViewRenderer>singletonList(new NoAutoEscapeFreemarkerViewRenderer())));
 		bootstrap.addBundle(new AssetsBundle("/assets", "/assets"));
 
@@ -61,7 +50,7 @@ public class TimeITServerApplication extends Application<TimeITConfiguration>
 	@Override
 	public void run(TimeITConfiguration configuration, Environment environment) throws AddressException
 	{
-		Database db = new Database(configuration.getDatabase());
+		Database             db  = new Database(configuration.getDatabase());
 		EntityManagerFactory emf = db.createJpaPersistFactory();
 
 		final DatabaseHealthCheck healthCheck = new DatabaseHealthCheck(emf);
@@ -73,8 +62,8 @@ public class TimeITServerApplication extends Application<TimeITConfiguration>
 		environment.jersey().register(new SessionFactoryProvider.Binder());
 		environment.servlets().setSessionHandler(new SessionHandler());
 
-		String mailserver = configuration.getMailserver();
-		MailerInterface mailer = new Mailer(mailserver);
+		String          mailserver = configuration.getMailserver();
+		MailerInterface mailer     = new Mailer(mailserver);
 
 		environment.jersey().register(new CredentialRecoveryResource(emf, mailer));
 		environment.jersey().register(new IndexResource(emf));
@@ -84,17 +73,17 @@ public class TimeITServerApplication extends Application<TimeITConfiguration>
 		environment.jersey().register(new TimesSyncResource(emf));
 		environment.jersey().register(new UserResource(emf));
 		environment.jersey().register(new AuthDynamicFeature(new BasicCredentialAuthFilter.Builder<User>()
-				.setAuthenticator(new MyAuthenticator(emf)).setAuthorizer(new PermitAllAuthorizer<User>())
-				.setRealm("TimeIT auth").buildAuthFilter()));
-		environment.jersey().register(new AuthValueFactoryProvider.Binder<User>(User.class));
+																	 .setAuthenticator(new MyAuthenticator(emf)).setAuthorizer(new PermitAllAuthorizer<>())
+																	 .setRealm("TimeIT auth").buildAuthFilter()));
+		environment.jersey().register(new AuthValueFactoryProvider.Binder<>(User.class));
 		environment.jersey().register(new ReportResource(emf));
 		environment.servlets().addFilter("CacheControl", new CacheControlFilter())
-				.addMappingForUrlPatterns(EnumSet.allOf(DispatcherType.class), true, "*.css");
+				   .addMappingForUrlPatterns(EnumSet.allOf(DispatcherType.class), true, "*.css");
 
 	}
 
 	// SONAR:OFF
-	public static void main(String[] opArgs) throws Exception
+	static void main(String[] opArgs) throws Exception
 	{
 		if (opArgs.length > 0)
 		{
@@ -103,8 +92,7 @@ public class TimeITServerApplication extends Application<TimeITConfiguration>
 		try
 		{
 			new TimeITServerApplication().run(args);
-		}
-		catch (Exception e)
+		} catch (Exception e)
 		{
 			LOGGER.error(e.toString());
 			throw e;

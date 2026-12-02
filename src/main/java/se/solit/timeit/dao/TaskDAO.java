@@ -1,5 +1,10 @@
 package se.solit.timeit.dao;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.TypedQuery;
+import se.solit.timeit.entities.Task;
+
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -9,16 +14,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.TypedQuery;
-
-
-import se.solit.timeit.entities.Task;
-
 public class TaskDAO
 {
-	private final EntityManagerFactory	emf;
+	private final EntityManagerFactory emf;
 
 	public TaskDAO(final EntityManagerFactory entityManagerFactory)
 	{
@@ -27,8 +25,7 @@ public class TaskDAO
 
 	public final void update(final Task task) throws SQLException
 	{
-		EntityManager em = emf.createEntityManager();
-		try
+		try (EntityManager em = emf.createEntityManager())
 		{
 			final Task existingTask = getByID(task.getID());
 			manageRecursion(existingTask, task, em);
@@ -39,11 +36,6 @@ public class TaskDAO
 			}
 			em.getTransaction().commit();
 		}
-		finally
-		{
-			em.close();
-		}
-
 	}
 
 	private void manageRecursion(Task existingTask, Task task, EntityManager em) throws SQLException
@@ -75,24 +67,19 @@ public class TaskDAO
 
 	public final void add(final Task task)
 	{
-		EntityManager em = emf.createEntityManager();
-		try
+
+		try (EntityManager em = emf.createEntityManager())
 		{
 			em.getTransaction().begin();
 			em.persist(task);
 			em.getTransaction().commit();
 		}
-		finally
-		{
-			em.close();
-		}
 	}
 
 	public Task getByID(String id)
 	{
-		Task task = null;
-		EntityManager em = emf.createEntityManager();
-		task = em.find(Task.class, id);
+		EntityManager em   = emf.createEntityManager();
+		Task          task = em.find(Task.class, id);
 		em.close();
 		return task;
 	}
@@ -110,9 +97,9 @@ public class TaskDAO
 
 	public Collection<Task> getAllTasks(String username, ZonedDateTime since)
 	{
-		EntityManager em = emf.createEntityManager();
-		long pointInTime = Instant.from(since).getEpochSecond();
-		List<Task> tasks = iGetTasks(username, em, false, pointInTime);
+		EntityManager em          = emf.createEntityManager();
+		long          pointInTime = Instant.from(since).getEpochSecond();
+		List<Task>    tasks       = iGetTasks(username, em, false, pointInTime);
 		tasks.addAll(iGetTasks(username, em, true, pointInTime));
 		em.close();
 		return tasks;
@@ -120,8 +107,8 @@ public class TaskDAO
 
 	public final List<Task> getTasks(final String username) throws SQLException
 	{
-		EntityManager em = emf.createEntityManager();
-		List<Task> tasks = iGetTasks(username, em, false, 0);
+		EntityManager em    = emf.createEntityManager();
+		List<Task>    tasks = iGetTasks(username, em, false, 0);
 		em.close();
 		return tasks;
 	}
@@ -144,7 +131,7 @@ public class TaskDAO
 		if (taskArray.length > 0)
 		{
 
-			Collection<Task> unAddedTasks = new ArrayList<Task>();
+			Collection<Task> unAddedTasks = new ArrayList<>();
 			for (final Task task : taskArray)
 			{
 				final Task existingTask = getByID(task.getID());
@@ -152,13 +139,16 @@ public class TaskDAO
 				{
 					unAddedTasks.add(task);
 				}
-				else if (existingTask != null)
-				{
-					update(task);
-				}
 				else
 				{
-					add(task);
+					if (existingTask != null)
+					{
+						update(task);
+					}
+					else
+					{
+						add(task);
+					}
 				}
 			}
 			if (taskArray.length != unAddedTasks.size())
@@ -180,7 +170,7 @@ public class TaskDAO
 
 	public List<Task> getTasks(String username, Task parent, boolean includeDeleted)
 	{
-		EntityManager em = emf.createEntityManager();
+		EntityManager    em = emf.createEntityManager();
 		TypedQuery<Task> getQuery;
 		if (parent == null)
 		{
@@ -199,32 +189,27 @@ public class TaskDAO
 		}
 		getQuery.setParameter("username", username);
 		getQuery.setParameter("deleted", includeDeleted);
-		return new ArrayList<Task>(getQuery.getResultList());
+		return new ArrayList<>(getQuery.getResultList());
 	}
 
 	public void delete(Task task2)
 	{
-		EntityManager em = emf.createEntityManager();
+
 		Task updatedTask = task2.withDeleted(true);
-		try
+		try (EntityManager em = emf.createEntityManager())
 		{
 			em.getTransaction().begin();
 			em.merge(updatedTask);
 			List<Task> tasks = getNotDeletedChildren(updatedTask, em);
 			for (Task task : tasks)
 			{
-				
+
 				Task newParent = task2.getParent();
-				Task movedTask = task.withParent(newParent);	
+				Task movedTask = task.withParent(newParent);
 				em.merge(movedTask);
 			}
 			em.getTransaction().commit();
 		}
-		finally
-		{
-			em.close();
-		}
-
 	}
 
 	private List<Task> getNotDeletedChildren(Task task2, EntityManager em)

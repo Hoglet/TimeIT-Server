@@ -1,24 +1,23 @@
 package se.solit.timeit.application;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
-
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import jakarta.persistence.Query;
-
 import se.solit.timeit.dao.RoleDAO;
 import se.solit.timeit.dao.UserDAO;
 import se.solit.timeit.entities.Role;
 import se.solit.timeit.entities.User;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+
 public class Database
 {
 
-	private final DatabaseConfiguration	conf;
+	private final DatabaseConfiguration conf;
 
 	public Database(DatabaseConfiguration conf2)
 	{
@@ -27,7 +26,7 @@ public class Database
 
 	public EntityManagerFactory createJpaPersistFactory()
 	{
-		Map<String, String> props = new HashMap<String, String>();
+		Map<String, String> props = new HashMap<>();
 		props.put("jakarta.persistence.jdbc.url", conf.getUrl());
 		props.put("jakarta.persistence.jdbc.user", conf.getUser());
 		props.put("jakarta.persistence.jdbc.password", conf.getPassword());
@@ -65,9 +64,9 @@ public class Database
 		{
 			Role role = new Role(Role.ADMIN);
 			roleDAO.add(role);
-			Collection<Role> roles = new ArrayList<Role>();
+			Collection<Role> roles = new ArrayList<>();
 			roles.add(role);
-			User user = new User("admin", "", "admin", "", roles);
+			User    user    = new User("admin", "", "admin", "", roles);
 			UserDAO userDAO = new UserDAO(emf);
 			userDAO.add(user);
 		}

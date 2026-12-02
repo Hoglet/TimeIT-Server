@@ -1,21 +1,19 @@
 package se.solit.timeit.dao;
 
-import java.util.Collection;
-
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.Query;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import se.solit.timeit.entities.User;
+
+import java.util.Collection;
 
 public class UserDAO
 {
-	private final EntityManagerFactory	emf;
-	private static final Logger			LOGGER	= LoggerFactory.getLogger(UserDAO.class);
+	private final        EntityManagerFactory emf;
+	private static final Logger               LOGGER = LoggerFactory.getLogger(UserDAO.class);
 
 	public UserDAO(EntityManagerFactory emf)
 	{
@@ -25,7 +23,7 @@ public class UserDAO
 	@SuppressWarnings("unchecked")
 	public Collection<User> getUsers()
 	{
-		EntityManager em = emf.createEntityManager();
+		EntityManager    em     = emf.createEntityManager();
 		Collection<User> result = em.createQuery("SELECT u FROM User u").getResultList();
 		em.close();
 		return result;
@@ -33,7 +31,7 @@ public class UserDAO
 
 	public void add(User user)
 	{
-		if (user.getUsername().length() == 0)
+		if (user.getUsername().isEmpty())
 		{
 			throw new IllegalArgumentException("Username must have non zero length");
 		}
@@ -46,45 +44,35 @@ public class UserDAO
 
 	public User getUser(String username)
 	{
-		EntityManager em = emf.createEntityManager();
-		User user = em.find(User.class, username);
+		EntityManager em   = emf.createEntityManager();
+		User          user = em.find(User.class, username);
 		em.close();
 		return user;
 	}
 
 	public void update(User user)
 	{
-		EntityManager em = emf.createEntityManager();
-		if (em.find(User.class, user.getUsername()) == null)
+		try (EntityManager em = emf.createEntityManager())
 		{
-			throw new IllegalArgumentException("User does not exist");
-		}
-		try
-		{
+			if (em.find(User.class, user.getUsername()) == null)
+			{
+				throw new IllegalArgumentException("User does not exist");
+			}
 			em.getTransaction().begin();
 			em.merge(user);
 			em.getTransaction().commit();
-		}
-		finally
-		{
-			em.close();
 		}
 	}
 
 	public void delete(User user)
 	{
-		EntityManager em = emf.createEntityManager();
-		try
+		try (EntityManager em = emf.createEntityManager())
 		{
 			em.getTransaction().begin();
 			removeAllTimes(user.getUsername(), em);
 			removeAllTasks(user.getUsername(), em);
 			em.remove(em.getReference(User.class, user.getUsername()));
 			em.getTransaction().commit();
-		}
-		finally
-		{
-			em.close();
 		}
 	}
 
@@ -106,15 +94,14 @@ public class UserDAO
 
 	public User getByEMail(String mailaddress)
 	{
-		EntityManager em = emf.createEntityManager();
-		User result = null;
+		EntityManager em     = emf.createEntityManager();
+		User          result = null;
 		try
 		{
 			Query query = em.createQuery("SELECT u FROM User u WHERE u.email=:email");
 			query.setParameter("email", mailaddress);
 			result = (User) query.getSingleResult();
-		}
-		catch (NoResultException e)
+		} catch (NoResultException e)
 		{
 			LOGGER.error("Searching for user with e-mail: " + mailaddress + " failed ", e);
 		}
