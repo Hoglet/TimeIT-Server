@@ -55,7 +55,8 @@ public class TestCredentialRecoveryResource
 																.addResource(
 																		new CredentialRecoveryResource(emf, mockMailer))
 																.addProvider(
-																		new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder()).addProvider(new org.glassfish.hk2.utilities.binding.AbstractBinder() {
+																		new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
+																	.addProvider(new org.glassfish.hk2.utilities.binding.AbstractBinder() {
 																		protected void configure() {
 																			javax.servlet.http.HttpServletRequest mockReq = org.mockito.Mockito.mock(javax.servlet.http.HttpServletRequest.class);
 																			org.mockito.Mockito.when(mockReq.getSession(org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(mockSession);

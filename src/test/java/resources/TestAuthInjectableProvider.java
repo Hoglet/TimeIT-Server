@@ -10,47 +10,45 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.function.Function;
 
 import javax.inject.Inject;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.core.Response;
 
-import org.glassfish.hk2.api.Factory;
-import org.glassfish.hk2.api.InjectionResolver;
-import org.glassfish.hk2.api.ServiceLocator;
 import org.glassfish.hk2.api.TypeLiteral;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
 import org.glassfish.jersey.server.ContainerRequest;
-import org.glassfish.jersey.server.internal.inject.AbstractValueFactoryProvider;
+import org.glassfish.jersey.server.internal.inject.AbstractValueParamProvider;
 import org.glassfish.jersey.server.internal.inject.MultivaluedParameterExtractorProvider;
-import org.glassfish.jersey.server.internal.inject.ParamInjectionResolver;
 import org.glassfish.jersey.server.model.Parameter;
-import org.glassfish.jersey.server.spi.internal.ValueFactoryProvider;
+import org.glassfish.jersey.server.spi.internal.ValueParamProvider;
 
 import se.solit.timeit.entities.User;
 
 /**
- * Jersey 2 test provider implementing {@code @Auth} with HTTP basic auth,
+ * Jersey test provider implementing {@code @Auth} with HTTP basic auth,
  * reading credentials from the {@link ContainerRequest}.
  *
- * <p>Dropwizard 1.x semantics: {@code @Auth User} is required,
+ * <p>Dropwizard semantics: {@code @Auth User} is required,
  * {@code @Auth Optional<User>} is optional.
  */
-public class TestAuthInjectableProvider extends AbstractValueFactoryProvider
+public class TestAuthInjectableProvider extends AbstractValueParamProvider
 {
 	private final Authenticator<BasicCredentials, User>	authenticator;
 
 	@Inject
-	public TestAuthInjectableProvider(MultivaluedParameterExtractorProvider mpep, ServiceLocator locator,
+	public TestAuthInjectableProvider(Provider<MultivaluedParameterExtractorProvider> mpep,
 			Authenticator<BasicCredentials, User> authenticator)
 	{
-		super(mpep, locator, Parameter.Source.UNKNOWN);
+		super(mpep, org.glassfish.jersey.model.Parameter.Source.UNKNOWN);
 		this.authenticator = authenticator;
 	}
 
 	@Override
-	protected Factory<?> createValueFactory(Parameter parameter)
+	protected Function<ContainerRequest, ?> createValueProvider(Parameter parameter)
 	{
 		Auth auth = parameter.getAnnotation(Auth.class);
 		if (auth == null)
@@ -67,54 +65,38 @@ public class TestAuthInjectableProvider extends AbstractValueFactoryProvider
 		{
 			return null;
 		}
-		final boolean required = !optional;
-		return new Factory<Object>()
+		return (ContainerRequest request) ->
 		{
-			@Override
-			public Object provide()
+			User principal = null;
+			String header = request != null ? request.getHeaderString("Authorization") : null;
+			if (header != null && header.startsWith("Basic "))
 			{
-				User principal = null;
-				String header = null;
-				ContainerRequest request = getLocator().getService(ContainerRequest.class);
-				if (request != null)
+				try
 				{
-					header = request.getHeaderString("Authorization");
-				}
-				if (header != null && header.startsWith("Basic "))
-				{
-					try
+					String decoded = new String(Base64.getDecoder().decode(header.substring("Basic ".length())),
+							StandardCharsets.UTF_8);
+					int idx = decoded.indexOf(':');
+					if (idx > 0)
 					{
-						String decoded = new String(Base64.getDecoder().decode(header.substring("Basic ".length())),
-								StandardCharsets.UTF_8);
-						int idx = decoded.indexOf(':');
-						if (idx > 0)
-						{
-							BasicCredentials credentials = new BasicCredentials(decoded.substring(0, idx),
-									decoded.substring(idx + 1));
-							principal = authenticator.authenticate(credentials).orElse(null);
-						}
-					}
-					catch (AuthenticationException | IllegalArgumentException e)
-					{
-						principal = null;
+						BasicCredentials credentials = new BasicCredentials(decoded.substring(0, idx),
+								decoded.substring(idx + 1));
+						principal = authenticator.authenticate(credentials).orElse(null);
 					}
 				}
-				if (optional)
+				catch (AuthenticationException | IllegalArgumentException e)
 				{
-					return Optional.ofNullable(principal);
+					principal = null;
 				}
-				if (principal == null && required)
-				{
-					throw new WebApplicationException(Response.Status.UNAUTHORIZED);
-				}
-				return principal;
 			}
-
-			@Override
-			public void dispose(Object instance)
+			if (optional)
 			{
-				/* nothing */
+				return Optional.ofNullable(principal);
 			}
+			if (principal == null)
+			{
+				throw new WebApplicationException(Response.Status.UNAUTHORIZED);
+			}
+			return principal;
 		};
 	}
 
@@ -146,18 +128,7 @@ public class TestAuthInjectableProvider extends AbstractValueFactoryProvider
 			bind(authenticator).to(new TypeLiteral<Authenticator<BasicCredentials, User>>()
 			{
 			});
-			bind(TestAuthInjectableProvider.class).to(ValueFactoryProvider.class).in(Singleton.class);
-			bind(AuthInjectionResolver.class).to(new TypeLiteral<InjectionResolver<Auth>>()
-			{
-			}).in(Singleton.class);
-		}
-	}
-
-	public static class AuthInjectionResolver extends ParamInjectionResolver<Auth>
-	{
-		public AuthInjectionResolver()
-		{
-			super(TestAuthInjectableProvider.class);
+			bind(TestAuthInjectableProvider.class).to(ValueParamProvider.class).in(Singleton.class);
 		}
 	}
 }

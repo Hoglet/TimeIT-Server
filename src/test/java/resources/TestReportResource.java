@@ -48,6 +48,7 @@ public class TestReportResource
 	                                                                      .addResource(new ReportResource(emf))
 	                                                                      .addProvider(
 	                                                                                 new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder())
+	                                                                      .addProvider(new TestHttpServletRequestBinder())
 	                                                                      .addProvider(
 	                                                                                 new ViewMessageBodyWriter(
 	                                                                                 new MetricRegistry(), com.google.common.collect.ImmutableList.of(new se.solit.timeit.views.NoAutoEscapeFreemarkerViewRenderer())))

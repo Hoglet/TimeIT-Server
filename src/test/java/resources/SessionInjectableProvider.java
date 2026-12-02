@@ -3,21 +3,15 @@ package resources;
 import io.dropwizard.jersey.sessions.Session;
 
 import java.lang.reflect.Type;
+import java.util.function.Function;
 
-import org.glassfish.hk2.api.Factory;
-import org.glassfish.hk2.api.InjectionResolver;
-import org.glassfish.hk2.api.ServiceHandle;
-import org.glassfish.hk2.api.ServiceLocator;
-import org.glassfish.hk2.api.TypeLiteral;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
+import org.glassfish.jersey.server.ContainerRequest;
 import org.glassfish.jersey.server.model.Parameter;
-import org.glassfish.jersey.server.spi.internal.ValueFactoryProvider;
-
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import org.glassfish.jersey.server.spi.internal.ValueParamProvider;
 
 /**
- * Jersey 2 test provider injecting a fixed instance for {@code @Session} annotated parameters.
+ * Jersey test provider injecting a fixed instance for {@code @Session} annotated parameters.
  */
 public class SessionInjectableProvider<T> extends AbstractBinder
 {
@@ -34,13 +28,10 @@ public class SessionInjectableProvider<T> extends AbstractBinder
 	@Override
 	protected void configure()
 	{
-		bind(new SessionValueFactoryProvider(type, instance)).to(ValueFactoryProvider.class);
-		bind(SessionInjectionResolver.class).to(new TypeLiteral<InjectionResolver<Session>>()
-		{
-		}).in(Singleton.class);
+		bind(new SessionValueFactoryProvider(type, instance)).to(ValueParamProvider.class);
 	}
 
-	public static class SessionValueFactoryProvider implements ValueFactoryProvider
+	public static class SessionValueFactoryProvider implements ValueParamProvider
 	{
 		private final Class<?>	type;
 		private final Object	instance;
@@ -52,7 +43,7 @@ public class SessionInjectableProvider<T> extends AbstractBinder
 		}
 
 		@Override
-		public Factory<?> getValueFactory(Parameter parameter)
+		public Function<ContainerRequest, ?> getValueProvider(Parameter parameter)
 		{
 			if (parameter.getAnnotation(Session.class) == null)
 			{
@@ -63,79 +54,13 @@ public class SessionInjectableProvider<T> extends AbstractBinder
 				return null;
 			}
 			final Object value = instance;
-			return new Factory<Object>()
-			{
-				@Override
-				public Object provide()
-				{
-					return value;
-				}
-
-				@Override
-				public void dispose(Object instance)
-				{
-					/* nothing */
-				}
-			};
+			return (ContainerRequest request) -> value;
 		}
 
 		@Override
 		public PriorityType getPriority()
 		{
-			return ValueFactoryProvider.Priority.NORMAL;
-		}
-
-		public Object provideInstance(java.lang.reflect.Type requiredType)
-		{
-			if (type.isAssignableFrom(requiredType instanceof Class ? (Class<?>) requiredType : type))
-			{
-				return instance;
-			}
-			return instance;
-		}
-	}
-
-	@Singleton
-	public static class SessionInjectionResolver implements InjectionResolver<Session>
-	{
-		private final ServiceLocator locator;
-
-		@Inject
-		public SessionInjectionResolver(ServiceLocator locator)
-		{
-			this.locator = locator;
-		}
-
-		@Override
-		public Object resolve(org.glassfish.hk2.api.Injectee injectee, ServiceHandle<?> root)
-		{
-			Parameter parameter = null;
-			if (injectee.getRequiredType() != null)
-			{
-				// route through our value factory provider via Jersey infrastructure is complex;
-				// fall back: find our provider and ask it.
-			}
-			for (ValueFactoryProvider vfp : locator.getAllServices(ValueFactoryProvider.class))
-			{
-				if (vfp instanceof SessionValueFactoryProvider)
-				{
-					// Parameter construction is non-trivial; instead return instance directly
-					return ((SessionValueFactoryProvider) vfp).provideInstance(injectee.getRequiredType());
-				}
-			}
-			return null;
-		}
-
-		@Override
-		public boolean isConstructorParameterIndicator()
-		{
-			return true;
-		}
-
-		@Override
-		public boolean isMethodParameterIndicator()
-		{
-			return true;
+			return ValueParamProvider.Priority.NORMAL;
 		}
 	}
 }

@@ -64,6 +64,7 @@ public class TestTimeResource
 	                                                                     .addProvider(
 	                                                                           new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder()
 	                                                                                  )
+	                                                                     .addProvider(new TestHttpServletRequestBinder())
 	                                                                     .addProvider(
 	                                                                           new ViewMessageBodyWriter(
 	                                                                                 new MetricRegistry(), ImmutableList.of(new se.solit.timeit.views.NoAutoEscapeFreemarkerViewRenderer())))
