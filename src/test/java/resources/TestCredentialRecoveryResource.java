@@ -59,7 +59,7 @@ public class TestCredentialRecoveryResource
 																		new io.dropwizard.jersey.sessions.SessionFactoryProvider.Binder()).addProvider(new org.glassfish.hk2.utilities.binding.AbstractBinder() {
 																		protected void configure() {
 																			javax.servlet.http.HttpServletRequest mockReq = org.mockito.Mockito.mock(javax.servlet.http.HttpServletRequest.class);
-																			org.mockito.Mockito.when(mockReq.getSession(org.mockito.Matchers.anyBoolean())).thenReturn(mockSession);
+																			org.mockito.Mockito.when(mockReq.getSession(org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(mockSession);
 																			org.mockito.Mockito.when(mockReq.getSession()).thenReturn(mockSession);
 																			bind(mockReq).to(javax.servlet.http.HttpServletRequest.class);
 																		}
@@ -166,7 +166,7 @@ public class TestCredentialRecoveryResource
 		        System.out.println("put attribute key="+key+", value="+value);
 		        return null;
 		    }
-		}).when(mockSession).setAttribute(Mockito.anyString(), Mockito.anyObject());
+		}).when(mockSession).setAttribute(Mockito.anyString(), Mockito.any());
 
 		// Mock getAttribute
 		Mockito.doAnswer(new Answer<Object>() {

@@ -1,9 +1,22 @@
-apply plugin: "java"
-apply plugin: "application"
-apply plugin: 'project-report'
+plugins
+{
+	id 'java'
+	id 'application'
+	id 'project-report'
+	id 'com.gradleup.shadow' version '9.6.1'
+}
 
-sourceCompatibility='1.8'
-targetCompatibility='1.8'
+java
+{
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+
+	// Always compile with a Java 25 toolchain; never fall back to a JDK 8/other compiler.
+	toolchain
+	{
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
 
 version='1.0'
 project.ext
@@ -15,7 +28,10 @@ project.ext
 	jnaversion        = '3.0.9'
 }
 
-mainClassName = 'se.solit.timeit.application.TimeITServerApplication'
+application
+{
+	mainClass = 'se.solit.timeit.application.TimeITServerApplication'
+}
 
 repositories
 {
@@ -26,11 +42,12 @@ sourceSets
 {
 	main
 	{
-		output.resourcesDir = sourceSets.main.output.classesDir
+		// keep resources in the classes directory (e.g. EclipseLink scans persistence root for entities)
+		output.resourcesDir = layout.buildDirectory.dir("classes/java/main").get().asFile
 	}
 	test
 	{
-		output.resourcesDir = sourceSets.test.output.classesDir
+		output.resourcesDir = layout.buildDirectory.dir("classes/java/test").get().asFile
 	}
 }
 
@@ -43,18 +60,7 @@ test
                 events 'started', 'passed'
                 exceptionFormat = 'full'
         }
-//      reportsDir = file("$buildDir/junit")
-}
-
-buildscript {
-  repositories {
-    maven {
-      url "https://plugins.gradle.org/m2/"
-    }
-  }
-  dependencies {
-  	classpath "com.github.jengelman.gradle.plugins:shadow:4.0.4"
-  }
+//      reportsDir = layout.buildDirectory.dir("junit")
 }
 
 
@@ -68,6 +74,7 @@ dependencies
 	implementation( "io.dropwizard:dropwizard-jackson:$dropwizardVersion" )
 	implementation( "io.dropwizard:dropwizard-testing:$dropwizardVersion" )
 	testImplementation( "org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-grizzly2:2.21" )
+	testImplementation( "org.mockito:mockito-core:5.25.0" )
 	implementation( "javax.mail:mail:1.4.7" )
 	implementation( "com.h2database:h2:$h2Version" )
 	implementation( "org.postgresql:postgresql:$postgresversion" )
@@ -79,24 +86,23 @@ dependencies
 	implementation( "javax.inject:javax.inject:1" )
 }
 
-apply plugin: "com.github.johnrengelman.shadow"
-
-shadowJar {
+shadowJar
+{
     mergeServiceFiles()
 	exclude 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/*.SF'
-    baseName = 'TimeIT-Server'
-    classifier = 'beta'
+    archiveBaseName = 'TimeIT-Server'
+    archiveClassifier = 'beta'
     version =  version
 }
 
-jar {
-	manifest {
-		attributes 'Main-Class': mainClassName
+jar
+{
+	manifest
+	{
+		attributes 'Main-Class': application.mainClass.get()
 	}
 }
 run
 {
 	args 'server','./src/main/config/template-config.yml'
 }
-
-
