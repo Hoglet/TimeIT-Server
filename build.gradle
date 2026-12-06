@@ -23,7 +23,7 @@ project.ext
 {
 	dropwizardVersion = '5.0.2'
 	h2Version = '2.5+'
-	postgresversion = '9.4+'
+	postgresversion = '42.7.15'
 	mariadbversion = '1.1.8'
 	jnaversion = '3.0.9'
 }
@@ -86,7 +86,7 @@ dependencies
 	implementation("org.postgresql:postgresql:$postgresversion")
 	//compile group: 'org.mariadb.jdbc', name: 'mariadb-java-client', version: mariadbversion
 	//compile group: 'com.sun.jna', name: 'jna', version: jnaversion
-	implementation("org.eclipse.persistence:eclipselink:4.0.10")
+	implementation("org.eclipse.persistence:eclipselink:5.0.2")
 	implementation("commons-lang:commons-lang:2.6")
 }
 
