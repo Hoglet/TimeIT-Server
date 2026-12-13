@@ -18,6 +18,11 @@ database:
   #url: jdbc:mariadb://localhost:3306/timeitdb
 
 server:
+  # Dropwizard 5.0.2's logback-access request log layout is incompatible with logback 1.6.x
+  # (PatternLayout.DEFAULT_CONVERTER_MAP was removed). The classic request log uses the same
+  # access-log format through logback-classic and works with logback 1.6.
+  requestLog:
+    type: classic
   applicationConnectors:
     - type: http
       port: 8080
